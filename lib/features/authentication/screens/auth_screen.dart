@@ -6,7 +6,9 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/validators.dart';
 import '../../../services/firebase_service.dart';
+import '../../../shared/widgets/profile_avatar.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/avatar_picker_sheet.dart';
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -62,10 +64,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _openAvatarPicker(String currentAvatarId) async {
+    final updated = await showAvatarPickerSheet(
+      context,
+      initialAvatarId: currentAvatarId,
+    );
+    if (!mounted || updated != true) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Profile avatar updated.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authStateProvider).value;
     final authAction = ref.watch(authControllerProvider);
+    final profileAsync = ref.watch(userProfileStreamProvider);
+    final selectedAvatarId = ref.watch(selectedAvatarIdProvider);
     final isLoading = authAction.isLoading;
 
     String? errorMessage;
@@ -90,20 +105,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         padding: const EdgeInsets.all(20),
                         child: Column(
                           children: [
-                            const CircleAvatar(
-                              radius: 34,
-                              backgroundColor: AppColors.primary,
-                              child: Icon(
-                                Icons.person_rounded,
-                                size: 36,
-                                color: AppColors.background,
-                              ),
+                            ProfileAvatar(
+                              avatarId: selectedAvatarId,
+                              radius: 38,
+                              showBorder: true,
+                              borderColor: AppColors.primary,
+                              borderWidth: 2.5,
+                              onTap: () => _openAvatarPicker(selectedAvatarId),
                             ),
                             const SizedBox(height: 14),
                             Text(
                               user.isAnonymous
                                   ? 'Guest Chef'
-                                  : (user.displayName ?? 'SmartCook Chef'),
+                                  : (profileAsync.value?.displayName ??
+                                      user.displayName ??
+                                      'SmartCook Chef'),
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                             if (!user.isAnonymous && user.email != null) ...[
@@ -113,6 +129,33 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 style: Theme.of(context).textTheme.bodyMedium,
                               ),
                             ],
+                            if (profileAsync.isLoading) ...[
+                              const SizedBox(height: 10),
+                              const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ] else if (profileAsync.hasError) ...[
+                              const SizedBox(height: 10),
+                              const Text(
+                                'Could not load saved profile avatar. Showing default.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.warning,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  _openAvatarPicker(selectedAvatarId),
+                              icon: const Icon(Icons.face_rounded),
+                              label: const Text('Choose Avatar'),
+                            ),
                           ],
                         ),
                       ),

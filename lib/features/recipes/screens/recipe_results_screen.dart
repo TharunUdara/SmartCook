@@ -25,17 +25,64 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
   final Set<int> _checkedIngredients = {};
   int _currentStep = 0;
 
+  /// Recipe pending save after the user authenticates.
+  /// Set when the user taps Save while signed out, cleared after the save
+  /// attempt (success or failure).
+  Recipe? _pendingSaveRecipe;
+
+  /// Screen-scoped messenger key so snackbars belong exclusively to
+  /// [RecipeResultsScreen] and are naturally removed when the screen pops.
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Listen for auth-state changes so we can auto-save after sign-in.
+    // We use addPostFrameCallback to ensure the widget is fully mounted before
+    // the listener is active.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.listenManual(authStateProvider, (previous, next) {
+        final wasSignedOut = previous?.value == null;
+        final isNowSignedIn = next.value != null;
+        if (wasSignedOut && isNowSignedIn && _pendingSaveRecipe != null) {
+          _doSave(_pendingSaveRecipe!);
+          _pendingSaveRecipe = null;
+        }
+      });
+    });
+  }
+
   Future<void> _toggleSave(Recipe recipe, bool isSaved) async {
     final user = ref.read(authStateProvider).value;
     if (user == null) {
+      // Capture a stable router reference BEFORE showing the SnackBar so the
+      // callback is not tied to this widget's BuildContext lifecycle.
+      final router = GoRouter.of(context);
+
+      // Store the recipe so we can auto-save it once the user signs in.
+      _pendingSaveRecipe = recipe;
+
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+
+      final messenger = _scaffoldMessengerKey.currentState;
+      if (messenger == null) return;
+
+      // Clear any existing sign-in banner so repeated taps never stack.
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
         SnackBar(
+          duration: const Duration(seconds: 5),
+          persist: false,
           content: const Text('Sign in to save recipes to your cloud library.'),
           action: SnackBarAction(
             label: 'Sign In',
             textColor: AppColors.primary,
-            onPressed: () => context.push('/auth'),
+            onPressed: () {
+              _scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
+              router.push('/auth');
+            },
           ),
         ),
       );
@@ -46,19 +93,37 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
         .read(savedRecipeActionsProvider.notifier)
         .toggleSave(recipe, isCurrentlySaved: isSaved);
     if (!mounted) return;
+    _showSaveOutcomeSnackBar(recipe, outcome);
+  }
+
+  /// Saves [recipe] for the currently authenticated user and shows a feedback
+  /// snackbar. Called automatically after a successful sign-in when a pending
+  /// save was stored.
+  Future<void> _doSave(Recipe recipe) async {
+    final outcome = await ref
+        .read(savedRecipeActionsProvider.notifier)
+        .toggleSave(recipe, isCurrentlySaved: false);
+    if (!mounted) return;
+    _showSaveOutcomeSnackBar(recipe, outcome);
+  }
+
+  void _showSaveOutcomeSnackBar(Recipe recipe, SaveToggleOutcome outcome) {
+    final messenger = _scaffoldMessengerKey.currentState;
+    if (messenger == null) return;
+    messenger.clearSnackBars();
     switch (outcome) {
       case SaveToggleOutcome.saved:
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(content: Text('Saved "${recipe.name}" to your library.')),
         );
       case SaveToggleOutcome.alreadySaved:
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('"${recipe.name}" is already in your saved recipes.'),
           ),
         );
       case SaveToggleOutcome.removed:
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(content: Text('Removed "${recipe.name}" from saved.')),
         );
       case SaveToggleOutcome.failed:
@@ -66,7 +131,7 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
         final message = err is AppException
             ? err.message
             : (err?.toString() ?? 'Could not save recipe.');
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(content: Text(message)),
         );
     }
@@ -99,8 +164,10 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
     final safeStep = totalSteps == 0 ? 0 : _currentStep.clamp(0, totalSteps - 1);
     final progress = totalSteps == 0 ? 0.0 : (safeStep + 1) / totalSteps;
 
-    return Scaffold(
-      body: CustomScrollView(
+    return ScaffoldMessenger(
+      key: _scaffoldMessengerKey,
+      child: Scaffold(
+        body: CustomScrollView(
         slivers: [
           SliverAppBar(
             expandedHeight: 260,
@@ -511,6 +578,7 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

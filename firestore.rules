@@ -3,8 +3,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Users can only read and write their own profile document.
+    // If `avatarId` is provided, it must be one of the 12 predefined avatar IDs.
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && (
+          !('avatarId' in request.resource.data)
+          || request.resource.data.avatarId in [
+            'avatar_01', 'avatar_02', 'avatar_03', 'avatar_04',
+            'avatar_05', 'avatar_06', 'avatar_07', 'avatar_08',
+            'avatar_09', 'avatar_10', 'avatar_11', 'avatar_12'
+          ]
+        );
 
       // Users can only read, create, update, and delete their own saved recipes.
       match /savedRecipes/{recipeId} {

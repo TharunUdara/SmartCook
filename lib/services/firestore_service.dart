@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/constants/avatar_constants.dart';
 import '../core/errors/app_exception.dart';
 import '../models/recipe.dart';
+import '../models/user_profile.dart';
 import 'firebase_service.dart';
 
 enum SaveRecipeOutcome { saved, alreadySaved }
@@ -76,6 +78,58 @@ class FirestoreService {
       rethrow;
     } catch (e) {
       throw StorageException('Failed to save recipe: $e');
+    }
+  }
+
+  DocumentReference<Map<String, dynamic>> _userDocRef(String userId) {
+    final db = _db;
+    if (db == null) {
+      throw const StorageException(
+        'Cloud storage is unavailable because Firebase is not configured.',
+        code: 'firebase-not-configured',
+        isRetryable: false,
+      );
+    }
+    return db.collection('users').doc(userId);
+  }
+
+  /// Streams the authenticated user's profile document from `users/{userId}`.
+  Stream<UserProfile?> watchUserProfile(String userId) {
+    if (_db == null) {
+      return Stream<UserProfile?>.value(null);
+    }
+    return _userDocRef(userId).snapshots().map((doc) {
+      if (!doc.exists) return null;
+      return UserProfile.fromFirestore(doc);
+    });
+  }
+
+  /// Persists a validated [avatarId] on `users/{userId}`.
+  Future<void> updateUserAvatar({
+    required String userId,
+    required String avatarId,
+  }) async {
+    if (!AvatarConstants.isValidAvatarId(avatarId)) {
+      throw const StorageException(
+        'Invalid avatar selection. Please choose one of the available avatars.',
+        code: 'invalid-avatar',
+        isRetryable: false,
+      );
+    }
+    try {
+      await _userDocRef(userId).set(
+        {'avatarId': avatarId},
+        SetOptions(merge: true),
+      );
+    } on FirebaseException catch (e) {
+      throw StorageException(
+        'Failed to update profile avatar: ${e.message ?? e.code}',
+        code: e.code,
+      );
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw StorageException('Failed to update profile avatar: $e');
     }
   }
 

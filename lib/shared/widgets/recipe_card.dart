@@ -108,16 +108,18 @@ class FeaturedRecipeCard extends StatelessWidget {
   }
 }
 
-/// Compact list card used in Popular Recipes on the Home screen.
+/// Compact list card used in Popular Recipes and Home search results.
 class CompactRecipeCard extends StatelessWidget {
   const CompactRecipeCard({
     super.key,
     required this.recipe,
     required this.onTap,
+    this.isSaved = false,
   });
 
   final Recipe recipe;
   final VoidCallback onTap;
+  final bool isSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -140,11 +142,49 @@ class CompactRecipeCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      recipe.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            recipe.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        if (isSaved) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.bookmark_rounded,
+                                  size: 12,
+                                  color: AppColors.primary,
+                                ),
+                                SizedBox(width: 3),
+                                Text(
+                                  'Saved',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(

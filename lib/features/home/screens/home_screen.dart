@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../models/recipe.dart';
 import '../../../services/firebase_service.dart';
 import '../../../shared/widgets/empty_state_view.dart';
+import '../../../shared/widgets/profile_avatar.dart';
 import '../../../shared/widgets/recipe_card.dart';
 import '../../authentication/providers/auth_provider.dart';
 import '../../recipes/providers/recipe_generation_provider.dart';
@@ -23,11 +26,29 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {});
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      ref.read(homeSearchQueryProvider.notifier).setQuery(value);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() {});
+    ref.read(homeSearchQueryProvider.notifier).clear();
   }
 
   void _openRecipe(Recipe recipe) {
@@ -86,8 +107,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final selectedCategory = ref.watch(selectedCategoryProvider);
     final searchQuery = ref.watch(homeSearchQueryProvider);
+    final isSearching = searchQuery.trim().isNotEmpty;
     final featuredRecipes = ref.watch(featuredRecipesProvider);
     final popularRecipes = ref.watch(filteredRecipesProvider);
+    final savedSearchAsync = ref.watch(savedHomeSearchResultsProvider);
     final savedRecipes = ref.watch(savedRecipesStreamProvider).value ?? const [];
     final savedIds = savedRecipes.map((r) => r.id).toSet();
     final savedNames = savedRecipes.map((r) => r.name.toLowerCase()).toSet();
@@ -131,19 +154,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           tooltip: currentUser == null
                               ? 'Sign in'
                               : 'Account settings',
-                          icon: CircleAvatar(
-                            radius: 18,
-                            backgroundColor: AppColors.surfaceElevated,
-                            child: Icon(
-                              currentUser == null
-                                  ? Icons.person_outline_rounded
-                                  : Icons.person_rounded,
-                              color: currentUser == null
-                                  ? AppColors.textSecondary
-                                  : AppColors.primary,
-                              size: 20,
-                            ),
-                          ),
+                          icon: currentUser == null
+                              ? const CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: AppColors.surfaceElevated,
+                                  child: Icon(
+                                    Icons.person_outline_rounded,
+                                    color: AppColors.textSecondary,
+                                    size: 20,
+                                  ),
+                                )
+                              : ProfileAvatar(
+                                  avatarId:
+                                      ref.watch(selectedAvatarIdProvider),
+                                  radius: 18,
+                                  showBorder: true,
+                                  borderColor: AppColors.primary,
+                                  borderWidth: 1.5,
+                                ),
                         ),
                       ],
                     ),
@@ -195,24 +223,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: 18),
                     TextField(
                       controller: _searchController,
-                      onChanged: (value) => ref
-                          .read(homeSearchQueryProvider.notifier)
-                          .setQuery(value),
+                      onChanged: _onSearchChanged,
                       decoration: InputDecoration(
-                        hintText: 'Search recipes by name...',
+                        hintText: 'Search saved & discover recipes...',
                         prefixIcon: const Icon(
                           Icons.search_rounded,
                           color: AppColors.textSecondary,
                         ),
-                        suffixIcon: searchQuery.isNotEmpty
+                        suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.close_rounded),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  ref
-                                      .read(homeSearchQueryProvider.notifier)
-                                      .clear();
-                                },
+                                onPressed: _clearSearch,
                               )
                             : null,
                       ),
@@ -245,7 +266,67 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            if (featuredRecipes.isNotEmpty) ...[
+            if (isSearching) ...[
+              ..._buildUnifiedSearchSlivers(
+                context: context,
+                currentUserSignedIn: currentUser != null,
+                searchQuery: searchQuery.trim(),
+                savedSearchAsync: savedSearchAsync,
+                discoverRecipes: popularRecipes,
+                savedIds: savedIds,
+                savedNames: savedNames,
+              ),
+            ] else ...[
+              if (featuredRecipes.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Featured Recipes',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        TextButton.icon(
+                          onPressed: () => context.go('/generate'),
+                          icon: const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 16,
+                            color: AppColors.primary,
+                          ),
+                          label: const Text(
+                            'AI Chef',
+                            style: TextStyle(color: AppColors.primary),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 274,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: featuredRecipes.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 14),
+                      itemBuilder: (context, index) {
+                        final recipe = featuredRecipes[index];
+                        final isSaved = savedIds.contains(recipe.id) ||
+                            savedNames.contains(recipe.name.toLowerCase());
+                        return FeaturedRecipeCard(
+                          recipe: recipe,
+                          isSaved: isSaved,
+                          onTap: () => _openRecipe(recipe),
+                          onToggleSave: () => _toggleSave(recipe, isSaved),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
@@ -253,96 +334,245 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Featured Recipes',
+                        'Popular Recipes',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      TextButton.icon(
-                        onPressed: () => context.go('/generate'),
-                        icon: const Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 16,
-                          color: AppColors.primary,
-                        ),
-                        label: const Text(
-                          'AI Chef',
-                          style: TextStyle(color: AppColors.primary),
-                        ),
+                      Text(
+                        '${popularRecipes.length} dishes',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 274,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: featuredRecipes.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 14),
+              if (popularRecipes.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyStateView(
+                    icon: Icons.search_off_rounded,
+                    title: 'No matching recipes',
+                    subtitle:
+                        'Try a different search term or generate a custom recipe with AI.',
+                    actionLabel: 'Generate with AI',
+                    onAction: () => context.go('/generate'),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  sliver: SliverList.separated(
+                    itemCount: popularRecipes.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
-                      final recipe = featuredRecipes[index];
-                      final isSaved = savedIds.contains(recipe.id) ||
-                          savedNames.contains(recipe.name.toLowerCase());
-                      return FeaturedRecipeCard(
+                      final recipe = popularRecipes[index];
+                      return CompactRecipeCard(
                         recipe: recipe,
-                        isSaved: isSaved,
                         onTap: () => _openRecipe(recipe),
-                        onToggleSave: () => _toggleSave(recipe, isSaved),
                       );
                     },
                   ),
                 ),
-              ),
             ],
-            SliverToBoxAdapter(
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildUnifiedSearchSlivers({
+    required BuildContext context,
+    required bool currentUserSignedIn,
+    required String searchQuery,
+    required AsyncValue<List<Recipe>> savedSearchAsync,
+    required List<Recipe> discoverRecipes,
+    required Set<String> savedIds,
+    required Set<String> savedNames,
+  }) {
+    final savedResults = savedSearchAsync.value ?? const <Recipe>[];
+    final hasAnyResults =
+        (currentUserSignedIn && savedResults.isNotEmpty) ||
+            discoverRecipes.isNotEmpty;
+    final showCombinedEmptyState =
+        !hasAnyResults &&
+        (!currentUserSignedIn || (!savedSearchAsync.isLoading && !savedSearchAsync.hasError));
+
+    return [
+      // Section 1: Your Saved Recipes
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Your Saved Recipes',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              if (currentUserSignedIn && savedSearchAsync.hasValue)
+                Text(
+                  '${savedResults.length} saved',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          ),
+        ),
+      ),
+      if (!currentUserSignedIn)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Card(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                padding: const EdgeInsets.all(16),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Popular Recipes',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    const Icon(
+                      Icons.lock_outline_rounded,
+                      color: AppColors.primary,
+                      size: 24,
                     ),
-                    Text(
-                      '${popularRecipes.length} dishes',
-                      style: Theme.of(context).textTheme.bodySmall,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Sign in to search your cloud library',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Your personal saved recipes are only visible when signed in.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () => context.push('/auth'),
+                      child: const Text('Sign In'),
                     ),
                   ],
                 ),
               ),
             ),
-            if (popularRecipes.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: EmptyStateView(
-                  icon: Icons.search_off_rounded,
-                  title: 'No matching recipes',
-                  subtitle:
-                      'Try a different search term or generate a custom recipe with AI.',
-                  actionLabel: 'Generate with AI',
-                  onAction: () => context.go('/generate'),
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                sliver: SliverList.separated(
-                  itemCount: popularRecipes.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final recipe = popularRecipes[index];
-                    return CompactRecipeCard(
-                      recipe: recipe,
-                      onTap: () => _openRecipe(recipe),
-                    );
-                  },
+          ),
+        )
+      else
+        savedSearchAsync.when(
+          loading: () => const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ),
+          error: (err, _) => SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    'Could not load saved recipes: $err',
+                    style: const TextStyle(color: AppColors.error, fontSize: 13),
+                  ),
                 ),
               ),
-          ],
+            ),
+          ),
+          data: (recipes) {
+            if (recipes.isEmpty) {
+              if (showCombinedEmptyState) {
+                return const SliverToBoxAdapter(child: SizedBox.shrink());
+              }
+              return SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    'No saved recipes match "$searchQuery".',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              );
+            }
+            return SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              sliver: SliverList.separated(
+                itemCount: recipes.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  final recipe = recipes[index];
+                  return CompactRecipeCard(
+                    recipe: recipe,
+                    isSaved: true,
+                    onTap: () => _openRecipe(recipe),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+
+      // Section 2: Discover Recipes
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Discover Recipes',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              Text(
+                '${discoverRecipes.length} dishes',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ),
-    );
+      if (showCombinedEmptyState)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: EmptyStateView(
+            icon: Icons.search_off_rounded,
+            title: 'No matching recipes',
+            subtitle:
+                'No saved or discover recipes match "$searchQuery". Try another term or generate one with AI.',
+            actionLabel: 'Generate with AI',
+            onAction: () => context.go('/generate'),
+          ),
+        )
+      else if (discoverRecipes.isEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            child: Text(
+              'No discover recipes match "$searchQuery".',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        )
+      else
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          sliver: SliverList.separated(
+            itemCount: discoverRecipes.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final recipe = discoverRecipes[index];
+              final isSaved = savedIds.contains(recipe.id) ||
+                  savedNames.contains(recipe.name.toLowerCase());
+              return CompactRecipeCard(
+                recipe: recipe,
+                isSaved: isSaved,
+                onTap: () => _openRecipe(recipe),
+              );
+            },
+          ),
+        ),
+    ];
   }
 }
