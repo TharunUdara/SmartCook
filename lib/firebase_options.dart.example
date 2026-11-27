@@ -1,0 +1,21 @@
+// Example placeholder showing how `flutterfire configure` generates FirebaseOptions.
+// Do NOT commit real API keys or service account credentials.
+//
+// Run:
+//   dart pub global activate flutterfire_cli
+//   flutterfire configure
+//
+// Then update `lib/main.dart` to pass `DefaultFirebaseOptions.currentPlatform`
+// to `FirebaseService.initialize(options: DefaultFirebaseOptions.currentPlatform)`.
+
+import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
+
+class DefaultFirebaseOptionsExample {
+  static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'YOUR_FIREBASE_WEB_OR_CLIENT_API_KEY',
+    appId: 'YOUR_FIREBASE_APP_ID',
+    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+    projectId: 'your-firebase-project-id',
+    storageBucket: 'your-firebase-project-id.firebasestorage.app',
+  );
+}

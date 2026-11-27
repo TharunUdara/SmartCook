@@ -1,0 +1,28 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "smartcook-d2cba",
+          "appId": "1:126185213487:android:d3bc9c13d58afc485a00da",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "smartcook-d2cba",
+          "configurations": {
+            "android": "1:126185213487:android:d3bc9c13d58afc485a00da",
+            "ios": "1:126185213487:ios:aae266905de6ff095a00da",
+            "macos": "1:126185213487:ios:aae266905de6ff095a00da",
+            "web": "1:126185213487:web:96a85e98ae0619585a00da",
+            "windows": "1:126185213487:web:d588bb4c6f8845145a00da"
+          }
+        }
+      }
+    }
+  }
+}

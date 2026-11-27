@@ -1,0 +1,36 @@
+{
+  "name": "projects/15008978333700945333",
+  "projectId": "15008978333700945333",
+  "title": "SmartCook",
+  "visibility": "PRIVATE",
+  "projectType": "PROJECT_DESIGN",
+  "origin": "MCP",
+  "deviceType": "MOBILE",
+  "designSystem": "assets/a1c750d3cbef4a1ebb493dc2fa89f7b2",
+  "screens": {
+    "home": {
+      "id": "406164746c984d108ad722c43541fb0e",
+      "sourceScreen": "projects/15008978333700945333/screens/406164746c984d108ad722c43541fb0e",
+      "width": 780,
+      "height": 2712
+    },
+    "ingredient_input": {
+      "id": "081b10080cb7414fb52b0fc69cf9c6aa",
+      "sourceScreen": "projects/15008978333700945333/screens/081b10080cb7414fb52b0fc69cf9c6aa",
+      "width": 780,
+      "height": 2384
+    },
+    "recipe_results": {
+      "id": "f42fab2584bb40fb930672d2c2ccdef7",
+      "sourceScreen": "projects/15008978333700945333/screens/f42fab2584bb40fb930672d2c2ccdef7",
+      "width": 780,
+      "height": 4372
+    },
+    "saved_recipes": {
+      "id": "e8034d222c8e4003a4b705594f1e93f4",
+      "sourceScreen": "projects/15008978333700945333/screens/e8034d222c8e4003a4b705594f1e93f4",
+      "width": 780,
+      "height": 2248
+    }
+  }
+}
