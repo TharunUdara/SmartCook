@@ -1,0 +1,136 @@
+import 'package:material_ui/material_ui.dart';
+import '../../../core/constants/app_colors.dart';
+import 'liquid_glass_surface.dart';
+
+/// Destination item metadata for [GlassBottomNavigation].
+class GlassNavDestination {
+  const GlassNavDestination({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
+
+/// Floating Liquid Glass capsule navigation bar for SmartCook's primary tabs.
+class GlassBottomNavigation extends StatelessWidget {
+  const GlassBottomNavigation({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.destinations,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<GlassNavDestination> destinations;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        child: Center(
+          heightFactor: 1.0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: LiquidGlassSurface(
+              blurSigma: 20,
+              borderRadius: BorderRadius.circular(32),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              tintColor: AppColors.surfaceElevated.withValues(alpha: 0.80),
+              borderColor: AppColors.glassBorder,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: List.generate(destinations.length, (index) {
+                  final dest = destinations[index];
+                  final isSelected = index == selectedIndex;
+                  return Expanded(
+                    child: _NavItemButton(
+                      destination: dest,
+                      isSelected: isSelected,
+                      onTap: () => onDestinationSelected(index),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItemButton extends StatelessWidget {
+  const _NavItemButton({
+    required this.destination,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final GlassNavDestination destination;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: destination.label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppColors.primary.withValues(alpha: 0.16)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(24),
+              border: isSelected
+                  ? Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.35),
+                    )
+                  : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isSelected ? destination.selectedIcon : destination.icon,
+                  size: 22,
+                  color: isSelected
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  destination.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

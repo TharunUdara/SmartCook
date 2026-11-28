@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
-/// Material 3 dark theme for SmartCook.
+/// Material 3 dark theme for SmartCook following DESIGN.md typography & surfaces.
 abstract final class AppTheme {
   static ThemeData get darkTheme {
     final fontFamily = GoogleFonts.plusJakartaSans().fontFamily;
@@ -13,11 +13,18 @@ abstract final class AppTheme {
     const colorScheme = ColorScheme.dark(
       brightness: Brightness.dark,
       primary: AppColors.primary,
-      onPrimary: Color(0xFF121212),
+      onPrimary: Color(0xFF131313),
       secondary: AppColors.secondary,
-      onSecondary: Color(0xFF121212),
+      onSecondary: Color(0xFF131313),
+      tertiary: AppColors.success,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
+      surfaceContainerLowest: AppColors.surfaceLowest,
+      surfaceContainerLow: AppColors.surface,
+      surfaceContainer: AppColors.surfaceElevated,
+      surfaceContainerHigh: AppColors.surfaceVariant,
+      surfaceContainerHighest: AppColors.surfaceHighest,
+      outline: AppColors.border,
       error: AppColors.error,
       onError: Colors.white,
     );
@@ -28,26 +35,37 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
       textTheme: baseTextTheme.copyWith(
+        displaySmall: baseTextTheme.displaySmall?.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w800,
+          fontSize: 32,
+          height: 1.2,
+          letterSpacing: -0.6,
+        ),
         headlineLarge: baseTextTheme.headlineLarge?.copyWith(
           color: AppColors.textPrimary,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           fontSize: 28,
+          height: 1.22,
           letterSpacing: -0.5,
         ),
         headlineMedium: baseTextTheme.headlineMedium?.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w700,
           fontSize: 22,
+          height: 1.28,
         ),
         titleLarge: baseTextTheme.titleLarge?.copyWith(
           color: AppColors.textPrimary,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           fontSize: 18,
+          height: 1.32,
         ),
         titleMedium: baseTextTheme.titleMedium?.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w600,
           fontSize: 16,
+          height: 1.35,
         ),
         bodyLarge: baseTextTheme.bodyLarge?.copyWith(
           color: AppColors.textPrimary,
@@ -62,6 +80,24 @@ abstract final class AppTheme {
         bodySmall: baseTextTheme.bodySmall?.copyWith(
           color: AppColors.textSecondary,
           fontSize: 12,
+          height: 1.35,
+        ),
+        labelLarge: baseTextTheme.labelLarge?.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
+        labelMedium: baseTextTheme.labelMedium?.copyWith(
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
+          letterSpacing: 0.2,
+        ),
+        labelSmall: baseTextTheme.labelSmall?.copyWith(
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w700,
+          fontSize: 11,
+          letterSpacing: 0.4,
         ),
       ),
       appBarTheme: const AppBarTheme(
@@ -106,14 +142,14 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.background,
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, 50),
           elevation: 0,
           textStyle: GoogleFonts.plusJakartaSans(
             fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
       ),
@@ -133,34 +169,19 @@ abstract final class AppTheme {
         labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
         secondaryLabelStyle: const TextStyle(
           color: AppColors.background,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           fontSize: 13,
         ),
         side: const BorderSide(color: AppColors.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.primary.withValues(alpha: 0.18),
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final isSelected = states.contains(WidgetState.selected);
-          return GoogleFonts.plusJakartaSans(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final isSelected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-          );
-        }),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surfaceElevated,
         contentTextStyle: const TextStyle(color: AppColors.textPrimary),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.border),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );

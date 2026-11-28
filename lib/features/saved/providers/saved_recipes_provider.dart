@@ -30,17 +30,98 @@ final savedSearchQueryProvider =
   SavedSearchQueryNotifier.new,
 );
 
+enum SavedRecipeFilter {
+  all('All'),
+  quick('Quick (<30m)'),
+  highProtein('High Protein'),
+  lowCarb('Low Carb'),
+  vegetarian('Vegetarian'),
+  keto('Keto');
+
+  const SavedRecipeFilter(this.label);
+  final String label;
+}
+
+enum SavedRecipeSort {
+  newest('Newest'),
+  quickest('Quickest'),
+  alphabetical('A–Z');
+
+  const SavedRecipeSort(this.label);
+  final String label;
+}
+
+class SavedFilterNotifier extends Notifier<SavedRecipeFilter> {
+  @override
+  SavedRecipeFilter build() => SavedRecipeFilter.all;
+
+  void select(SavedRecipeFilter filter) => state = filter;
+}
+
+final savedFilterProvider =
+    NotifierProvider<SavedFilterNotifier, SavedRecipeFilter>(
+  SavedFilterNotifier.new,
+);
+
+class SavedSortNotifier extends Notifier<SavedRecipeSort> {
+  @override
+  SavedRecipeSort build() => SavedRecipeSort.newest;
+
+  void cycle() {
+    final values = SavedRecipeSort.values;
+    state = values[(values.indexOf(state) + 1) % values.length];
+  }
+}
+
+final savedSortProvider = NotifierProvider<SavedSortNotifier, SavedRecipeSort>(
+  SavedSortNotifier.new,
+);
+
 final filteredSavedRecipesProvider = Provider<AsyncValue<List<Recipe>>>((ref) {
   final savedAsync = ref.watch(savedRecipesStreamProvider);
   final query = ref.watch(savedSearchQueryProvider).trim().toLowerCase();
+  final filter = ref.watch(savedFilterProvider);
+  final sort = ref.watch(savedSortProvider);
 
   return savedAsync.whenData((recipes) {
-    if (query.isEmpty) return recipes;
-    return recipes.where((recipe) {
-      return recipe.name.toLowerCase().contains(query) ||
-          recipe.description.toLowerCase().contains(query) ||
-          recipe.category.toLowerCase().contains(query);
+    final filtered = recipes.where((recipe) {
+      if (query.isNotEmpty) {
+        final matchesQuery = recipe.name.toLowerCase().contains(query) ||
+            recipe.description.toLowerCase().contains(query) ||
+            recipe.category.toLowerCase().contains(query) ||
+            recipe.ingredients.any((i) => i.name.toLowerCase().contains(query));
+        if (!matchesQuery) return false;
+      }
+
+      switch (filter) {
+        case SavedRecipeFilter.all:
+          return true;
+        case SavedRecipeFilter.quick:
+          return recipe.totalTimeMinutes < 30;
+        case SavedRecipeFilter.highProtein:
+          return recipe.dietaryLabels
+              .any((l) => l.toLowerCase().contains('protein'));
+        case SavedRecipeFilter.lowCarb:
+          return recipe.dietaryLabels
+              .any((l) => l.toLowerCase().contains('low carb') || l.toLowerCase().contains('low-carb'));
+        case SavedRecipeFilter.vegetarian:
+          return recipe.dietaryLabels
+              .any((l) => l.toLowerCase().contains('vegetarian'));
+        case SavedRecipeFilter.keto:
+          return recipe.dietaryLabels
+              .any((l) => l.toLowerCase().contains('keto'));
+      }
     }).toList();
+
+    switch (sort) {
+      case SavedRecipeSort.newest:
+        break;
+      case SavedRecipeSort.quickest:
+        filtered.sort((a, b) => a.totalTimeMinutes.compareTo(b.totalTimeMinutes));
+      case SavedRecipeSort.alphabetical:
+        filtered.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    }
+    return filtered;
   });
 });
 

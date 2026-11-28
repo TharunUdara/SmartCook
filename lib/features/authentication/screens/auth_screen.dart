@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/validators.dart';
 import '../../../services/firebase_service.dart';
+import '../../../shared/widgets/glass/glass_icon_button.dart';
 import '../../../shared/widgets/profile_avatar.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/avatar_picker_sheet.dart';
@@ -91,7 +92,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(user != null ? 'Account' : (_isRegister ? 'Create Account' : 'Sign In')),
+        leading: Padding(
+          padding: const EdgeInsets.all(6),
+          child: GlassIconButton(
+            icon: Icons.arrow_back_rounded,
+            tooltip: 'Back',
+            enableBlur: false,
+            onPressed: () => context.pop(),
+          ),
+        ),
+        title: Text(user != null
+            ? 'Chef Profile'
+            : (_isRegister ? 'Create Account' : 'Sign In')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

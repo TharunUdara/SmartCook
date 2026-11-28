@@ -10,9 +10,13 @@ import '../../../core/errors/app_exception.dart';
 import '../../../models/recipe.dart';
 import '../../../services/firebase_service.dart';
 import '../../../shared/widgets/empty_state_view.dart';
+import '../../../shared/widgets/glass/glass_filter_chip.dart';
+import '../../../shared/widgets/glass/glass_search_bar.dart';
+import '../../../shared/widgets/loading/recipe_card_skeleton.dart';
 import '../../../shared/widgets/profile_avatar.dart';
 import '../../../shared/widgets/recipe_card.dart';
 import '../../authentication/providers/auth_provider.dart';
+import '../../ingredients/providers/ingredient_provider.dart';
 import '../../recipes/providers/recipe_generation_provider.dart';
 import '../../saved/providers/saved_recipes_provider.dart';
 import '../providers/home_provider.dart';
@@ -115,14 +119,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final savedIds = savedRecipes.map((r) => r.id).toSet();
     final savedNames = savedRecipes.map((r) => r.name.toLowerCase()).toSet();
     final currentUser = ref.watch(authStateProvider).value;
+    final pantryCount = ref.watch(ingredientInputProvider).ingredients.length;
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -131,13 +137,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.16),
+                            gradient: const LinearGradient(
+                              colors: [AppColors.primary, Color(0xFFFF6D1F)],
+                            ),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
                             Icons.restaurant_rounded,
-                            color: AppColors.primary,
-                            size: 22,
+                            color: AppColors.background,
+                            size: 20,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -209,34 +217,65 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ],
-                    Text(
-                      currentUser?.displayName?.isNotEmpty == true
-                          ? 'Hi ${currentUser!.displayName}, what are we cooking?'
-                          : 'What are we cooking today?',
-                      style: Theme.of(context).textTheme.headlineLarge,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'What are we cooking today?',
+                            style: Theme.of(context).textTheme.headlineLarge,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => context.go('/generate'),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceElevated,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: AppColors.primary.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.bolt_rounded,
+                                  size: 14,
+                                  color: AppColors.primary,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'AI CHEF',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.secondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      'Discover curated dishes or generate a custom meal with AI.',
+                      'Explore AI-tailored recipes for your ingredients.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 18),
-                    TextField(
+                    GlassSearchBar(
                       controller: _searchController,
+                      hintText: 'Search saved & discover recipes...',
                       onChanged: _onSearchChanged,
-                      decoration: InputDecoration(
-                        hintText: 'Search saved & discover recipes...',
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          color: AppColors.textSecondary,
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.close_rounded),
-                                onPressed: _clearSearch,
-                              )
-                            : null,
-                      ),
+                      onClear: _clearSearch,
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -245,7 +284,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             SliverToBoxAdapter(
               child: SizedBox(
-                height: 40,
+                height: 38,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   scrollDirection: Axis.horizontal,
@@ -254,11 +293,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   itemBuilder: (context, index) {
                     final category = AppConstants.foodCategories[index];
                     final isSelected = category == selectedCategory;
-                    return ChoiceChip(
-                      label: Text(category),
+                    return GlassFilterChip(
+                      label: category,
                       selected: isSelected,
-                      showCheckmark: false,
-                      onSelected: (_) => ref
+                      onTap: () => ref
                           .read(selectedCategoryProvider.notifier)
                           .select(category),
                     );
@@ -280,24 +318,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (featuredRecipes.isNotEmpty) ...[
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           'Featured Recipes',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
-                        TextButton.icon(
-                          onPressed: () => context.go('/generate'),
-                          icon: const Icon(
-                            Icons.auto_awesome_rounded,
-                            size: 16,
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
                             color: AppColors.primary,
+                            shape: BoxShape.circle,
                           ),
-                          label: const Text(
-                            'AI Chef',
-                            style: TextStyle(color: AppColors.primary),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () => context.go('/generate'),
+                          child: const Text(
+                            'AI Chef ›',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
@@ -306,7 +351,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 274,
+                    height: 296,
                     child: ListView.separated(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       scrollDirection: Axis.horizontal,
@@ -329,14 +374,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: _LeftoversBannerCard(
+                    pantryCount: pantryCount,
+                    onGenerate: () => context.go('/generate'),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         'Popular Recipes',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.local_fire_department_rounded,
+                              size: 12,
+                              color: AppColors.primary,
+                            ),
+                            SizedBox(width: 3),
+                            Text(
+                              'Trending',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
                       Text(
                         '${popularRecipes.length} dishes',
                         style: Theme.of(context).textTheme.bodySmall,
@@ -348,25 +432,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (popularRecipes.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
-                  child: EmptyStateView(
-                    icon: Icons.search_off_rounded,
-                    title: 'No matching recipes',
-                    subtitle:
-                        'Try a different search term or generate a custom recipe with AI.',
-                    actionLabel: 'Generate with AI',
-                    onAction: () => context.go('/generate'),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 100),
+                    child: EmptyStateView(
+                      icon: Icons.search_off_rounded,
+                      title: 'No matching recipes',
+                      subtitle:
+                          'Try a different category or generate a custom recipe with AI.',
+                      actionLabel: 'Generate with AI',
+                      onAction: () => context.go('/generate'),
+                    ),
                   ),
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 112),
                   sliver: SliverList.separated(
                     itemCount: popularRecipes.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final recipe = popularRecipes[index];
+                      final isSaved = savedIds.contains(recipe.id) ||
+                          savedNames.contains(recipe.name.toLowerCase());
                       return CompactRecipeCard(
                         recipe: recipe,
+                        isSaved: isSaved,
                         onTap: () => _openRecipe(recipe),
                       );
                     },
@@ -392,12 +482,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hasAnyResults =
         (currentUserSignedIn && savedResults.isNotEmpty) ||
             discoverRecipes.isNotEmpty;
-    final showCombinedEmptyState =
-        !hasAnyResults &&
-        (!currentUserSignedIn || (!savedSearchAsync.isLoading && !savedSearchAsync.hasError));
+    final showCombinedEmptyState = !hasAnyResults &&
+        (!currentUserSignedIn ||
+            (!savedSearchAsync.isLoading && !savedSearchAsync.hasError));
 
     return [
-      // Section 1: Your Saved Recipes
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
@@ -463,8 +552,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         savedSearchAsync.when(
           loading: () => const SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Center(child: CircularProgressIndicator()),
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: RecipeCardSkeleton(height: 108),
             ),
           ),
           error: (err, _) => SliverToBoxAdapter(
@@ -513,8 +602,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             );
           },
         ),
-
-      // Section 2: Discover Recipes
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
@@ -536,19 +623,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (showCombinedEmptyState)
         SliverFillRemaining(
           hasScrollBody: false,
-          child: EmptyStateView(
-            icon: Icons.search_off_rounded,
-            title: 'No matching recipes',
-            subtitle:
-                'No saved or discover recipes match "$searchQuery". Try another term or generate one with AI.',
-            actionLabel: 'Generate with AI',
-            onAction: () => context.go('/generate'),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 100),
+            child: EmptyStateView(
+              icon: Icons.search_off_rounded,
+              title: 'No matching recipes',
+              subtitle:
+                  'No saved or discover recipes match "$searchQuery". Try another term or generate one with AI.',
+              actionLabel: 'Generate with AI',
+              onAction: () => context.go('/generate'),
+            ),
           ),
         )
       else if (discoverRecipes.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 112),
             child: Text(
               'No discover recipes match "$searchQuery".',
               style: Theme.of(context).textTheme.bodySmall,
@@ -557,7 +647,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         )
       else
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 112),
           sliver: SliverList.separated(
             itemCount: discoverRecipes.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
@@ -574,5 +664,103 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
     ];
+  }
+}
+
+class _LeftoversBannerCard extends StatelessWidget {
+  const _LeftoversBannerCard({
+    required this.pantryCount,
+    required this.onGenerate,
+  });
+
+  final int pantryCount;
+  final VoidCallback onGenerate;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasReadyItems = pantryCount >= 3;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.3),
+              ),
+            ),
+            child: const Icon(
+              Icons.kitchen_rounded,
+              color: AppColors.primary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Have 3+ leftovers?',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    if (hasReadyItems) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Ready',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.success,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  pantryCount > 0
+                      ? '$pantryCount pantry items added. Let SmartCook craft a dinner plan.'
+                      : 'Let SmartCook auto-generate a dinner plan from your pantry.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ElevatedButton(
+            onPressed: onGenerate,
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(0, 42),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            child: const Text('Generate'),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -103,9 +103,12 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Spinach');
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
-    expect(find.text('Your Ingredients (1)'), findsOneWidget);
+    expect(find.text('In Your Pantry'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
 
     // Trigger AI generation and verify error state + Retry button.
+    await tester.ensureVisible(find.text('Generate Recipe'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Generate Recipe'));
     await tester.pumpAndSettle();
     expect(find.text('Retry'), findsOneWidget);
