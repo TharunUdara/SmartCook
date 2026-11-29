@@ -49,14 +49,13 @@ class FirebaseService {
       return true;
     } on FirebaseException catch (e) {
       _isInitialized = false;
-      _initializationError =
-          'Firebase initialization failed (${e.code}): ${e.message ?? 'Check your Firebase configuration.'}';
-      debugPrint('FirebaseService.initialize failed: $e');
+      _initializationError = 'Firebase initialization failed. Check your Firebase configuration and network connection.';
+      debugPrint('FirebaseService.initialize failed (${e.code}).');
       return false;
     } catch (e) {
       _isInitialized = false;
-      _initializationError = 'Firebase initialization failed: $e';
-      debugPrint('FirebaseService.initialize failed: $e');
+      _initializationError = 'Firebase initialization failed. Check your Firebase configuration and network connection.';
+      debugPrint('FirebaseService.initialize failed (${e.runtimeType}).');
       return false;
     }
   }

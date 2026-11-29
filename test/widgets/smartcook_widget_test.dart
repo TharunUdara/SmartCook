@@ -56,17 +56,14 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: const HomeScreen(),
-        ),
+        child: MaterialApp(theme: AppTheme.darkTheme, home: const HomeScreen()),
       ),
     );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Breakfast'));
     await tester.pumpAndSettle();
-    expect(find.text('Poached Egg & Sourdough Avo Toast'), findsOneWidget);
+    expect(find.text('Poached Egg & Sourdough Avo Toast'), findsWidgets);
     expect(find.text('Spicy Miso Chashu Ramen'), findsNothing);
 
     await tester.tap(find.text('All'));
@@ -79,79 +76,87 @@ void main() {
   });
 
   testWidgets(
-      'IngredientInputScreen adds/removes ingredients and surfaces AI error state',
-      (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          geminiServiceProvider.overrideWithValue(_FailingGeminiService()),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: const IngredientInputScreen(),
+    'IngredientInputScreen adds/removes ingredients and surfaces AI error state',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            geminiServiceProvider.overrideWithValue(_FailingGeminiService()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const IngredientInputScreen(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // Prevent empty submission.
-    await tester.tap(find.text('Add'));
-    await tester.pumpAndSettle();
-    expect(find.text('Please enter an ingredient name.'), findsOneWidget);
+      // Prevent empty submission.
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please enter an ingredient name.'), findsOneWidget);
 
-    // Add valid ingredient.
-    await tester.enterText(find.byType(TextField).first, 'Spinach');
-    await tester.tap(find.text('Add'));
-    await tester.pumpAndSettle();
-    expect(find.text('In Your Pantry'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
+      // Add valid ingredient.
+      await tester.enterText(find.byType(TextField).first, 'Spinach');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('In Your Pantry'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
 
-    // Trigger AI generation and verify error state + Retry button.
-    await tester.ensureVisible(find.text('Generate Recipe'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Generate Recipe'));
-    await tester.pumpAndSettle();
-    expect(find.text('Retry'), findsOneWidget);
-  });
+      // Trigger AI generation and verify error state + Retry button.
+      await tester.ensureVisible(find.text('Generate Recipe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Generate Recipe'));
+      await tester.pumpAndSettle();
+      expect(find.text('Retry'), findsOneWidget);
+    },
+  );
 
   testWidgets(
-      'RecipeResultsScreen scales servings, ticks ingredients, and advances steps',
-      (tester) async {
-    final sample = SampleRecipes.all.first;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          activeRecipeProvider.overrideWith(() {
-            final notifier = ActiveRecipeNotifier();
-            return notifier;
-          }),
-        ],
-        child: Consumer(
-          builder: (context, ref, _) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (ref.read(activeRecipeProvider) == null) {
-                ref.read(activeRecipeProvider.notifier).setRecipe(sample);
-              }
-            });
-            return MaterialApp(
-              theme: AppTheme.darkTheme,
-              home: const RecipeResultsScreen(),
-            );
-          },
+    'RecipeResultsScreen scales servings, ticks ingredients, and advances steps',
+    (tester) async {
+      final sample = SampleRecipes.all.first;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            activeRecipeProvider.overrideWith(() {
+              final notifier = ActiveRecipeNotifier();
+              return notifier;
+            }),
+          ],
+          child: Consumer(
+            builder: (context, ref, _) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (ref.read(activeRecipeProvider) == null) {
+                  ref.read(activeRecipeProvider.notifier).setRecipe(sample);
+                }
+              });
+              return MaterialApp(
+                theme: AppTheme.darkTheme,
+                home: const RecipeResultsScreen(),
+              );
+            },
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text(sample.name), findsOneWidget);
-    expect(find.text('Step 1 of ${sample.instructions.length}'), findsOneWidget);
+      expect(find.text(sample.name), findsOneWidget);
+      expect(
+        find.text('Step 1 of ${sample.instructions.length}'),
+        findsOneWidget,
+      );
 
-    await tester.ensureVisible(find.text('Next Step'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Next Step'));
-    await tester.pumpAndSettle();
-    expect(find.text('Step 2 of ${sample.instructions.length}'), findsOneWidget);
-  });
+      await tester.ensureVisible(find.text('Next Step'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next Step'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Step 2 of ${sample.instructions.length}'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('SavedRecipesScreen shows sign-in empty state when signed out', (
     tester,

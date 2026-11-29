@@ -59,7 +59,9 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
       return;
     }
 
-    final recipe = await ref.read(recipeGenerationProvider.notifier).generate(
+    final recipe = await ref
+        .read(recipeGenerationProvider.notifier)
+        .generate(
           ingredients: inputState.ingredients,
           servings: inputState.servings,
           dietaryPreference: inputState.dietaryPreference,
@@ -92,8 +94,10 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
 
               // AI Smart Pantry pill
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(999),
@@ -326,12 +330,14 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
                     label: item,
                     selected: alreadyAdded,
                     filledOrangeWhenSelected: false,
-                    icon: alreadyAdded ? Icons.check_rounded : Icons.add_rounded,
+                    icon: alreadyAdded
+                        ? Icons.check_rounded
+                        : Icons.add_rounded,
                     onTap: alreadyAdded
                         ? () {}
                         : () => ref
-                            .read(ingredientInputProvider.notifier)
-                            .addIngredient(item),
+                              .read(ingredientInputProvider.notifier)
+                              .addIngredient(item),
                   );
                 }).toList(),
               ),
@@ -416,8 +422,8 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
                           IconButton.outlined(
                             onPressed: inputState.servings > 1
                                 ? () => ref
-                                    .read(ingredientInputProvider.notifier)
-                                    .decrementServings()
+                                      .read(ingredientInputProvider.notifier)
+                                      .decrementServings()
                                 : null,
                             icon: const Icon(Icons.remove_rounded, size: 18),
                           ),
@@ -447,8 +453,8 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
                           IconButton.outlined(
                             onPressed: inputState.servings < 12
                                 ? () => ref
-                                    .read(ingredientInputProvider.notifier)
-                                    .incrementServings()
+                                      .read(ingredientInputProvider.notifier)
+                                      .incrementServings()
                                 : null,
                             icon: const Icon(Icons.add_rounded, size: 18),
                           ),
@@ -551,9 +557,11 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          generationState.error is AppException
-                              ? (generationState.error as AppException).message
-                              : generationState.error.toString(),
+                          userFacingErrorMessage(
+                            generationState.error,
+                            fallback:
+                                'Recipe generation failed. Please try again.',
+                          ),
                           style: const TextStyle(color: AppColors.textPrimary),
                         ),
                       ),
@@ -619,7 +627,9 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
                               color: AppColors.background,
                             ),
                       label: Text(
-                        isLoading ? 'Crafting your recipe...' : 'Generate Recipe',
+                        isLoading
+                            ? 'Crafting your recipe...'
+                            : 'Generate Recipe',
                         style: const TextStyle(
                           color: AppColors.background,
                           fontWeight: FontWeight.w800,

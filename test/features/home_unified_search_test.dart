@@ -42,6 +42,13 @@ class _CountingFirestoreService extends FirestoreService {
   }
 }
 
+class _FailingFirestoreService extends FirestoreService {
+  @override
+  Stream<List<Recipe>> watchSavedRecipes(String userId) {
+    return Stream.error(Exception('private backend detail'));
+  }
+}
+
 void main() {
   final savedChickenCurry = Recipe(
     id: 'saved-curry-42',
@@ -88,10 +95,7 @@ void main() {
     final router = GoRouter(
       initialLocation: '/home',
       routes: [
-        GoRoute(
-          path: '/home',
-          builder: (context, state) => const HomeScreen(),
-        ),
+        GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
         GoRoute(
           path: '/recipe',
           builder: (context, state) => Consumer(
@@ -135,42 +139,98 @@ void main() {
   });
 
   group('Home unified search', () {
-    testWidgets('logged-out user searches discover recipes and sees Sign In prompt for saved', (
+    testWidgets('saved recipe errors do not expose raw exception details', (
       tester,
     ) async {
-      final firestore = _CountingFirestoreService([savedChickenCurry]);
-      var authPushed = false;
-
       await tester.pumpWidget(
         buildHome(
-          user: null,
-          firestoreService: firestore,
-          onAuthPushed: () => authPushed = true,
+          user: _FakeUser('user-1'),
+          firestoreService: _FailingFirestoreService(),
         ),
       );
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField), 'Ramen');
+      await tester.enterText(find.byType(TextField), 'recipe');
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
 
-      expect(find.text('Your Saved Recipes'), findsOneWidget);
-      expect(find.text('Sign in to search your cloud library'), findsOneWidget);
-      expect(find.text('Discover Recipes'), findsOneWidget);
-      expect(find.text('Spicy Miso Chashu Ramen'), findsOneWidget);
-      expect(firestore.watchCalls, 0);
-
-      await tester.tap(find.text('Sign In'));
-      await tester.pumpAndSettle();
-      expect(authPushed, isTrue);
+      expect(
+        find.text('Could not load saved recipes. Please try again.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('private backend detail'), findsNothing);
     });
+
+    testWidgets('featured carousel recenters at both ends', (tester) async {
+      final providerContainer = ProviderContainer();
+      final featuredCount = providerContainer
+          .read(featuredRecipesProvider)
+          .length;
+      providerContainer.dispose();
+
+      expect(featuredCount, greaterThan(0));
+
+      await tester.pumpWidget(
+        buildHome(user: null, firestoreService: _CountingFirestoreService([])),
+      );
+      await tester.pumpAndSettle();
+
+      final controller = tester
+          .widget<PageView>(find.byType(PageView))
+          .controller!;
+      controller.jumpToPage(featuredCount * 2);
+      await tester.pumpAndSettle();
+      expect(controller.page, closeTo(featuredCount.toDouble(), 0.01));
+
+      controller.jumpToPage(featuredCount - 1);
+      await tester.pumpAndSettle();
+      expect(
+        controller.page,
+        closeTo((featuredCount * 2 - 1).toDouble(), 0.01),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'logged-out user searches discover recipes and sees Sign In prompt for saved',
+      (tester) async {
+        final firestore = _CountingFirestoreService([savedChickenCurry]);
+        var authPushed = false;
+
+        await tester.pumpWidget(
+          buildHome(
+            user: null,
+            firestoreService: firestore,
+            onAuthPushed: () => authPushed = true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), 'Ramen');
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Your Saved Recipes'), findsOneWidget);
+        expect(
+          find.text('Sign in to search your cloud library'),
+          findsOneWidget,
+        );
+        expect(find.text('Discover Recipes'), findsOneWidget);
+        expect(find.text('Spicy Miso Chashu Ramen'), findsOneWidget);
+        expect(firestore.watchCalls, 0);
+
+        await tester.tap(find.text('Sign In'));
+        await tester.pumpAndSettle();
+        expect(authPushed, isTrue);
+      },
+    );
 
     testWidgets(
       'logged-in user searches saved & discover recipes, matches ingredient & case-insensitively, '
       'debounces without extra Firestore reads, and opens saved recipe with preserved ID',
       (tester) async {
-        final firestore =
-            _CountingFirestoreService([savedChickenCurry, savedAvocadoBowl]);
+        final firestore = _CountingFirestoreService([
+          savedChickenCurry,
+          savedAvocadoBowl,
+        ]);
         Recipe? openedRecipe;
 
         await tester.pumpWidget(
@@ -224,38 +284,35 @@ void main() {
       },
     );
 
-    testWidgets('shows empty state when neither saved nor discover recipes match', (
-      tester,
-    ) async {
-      final firestore = _CountingFirestoreService([savedChickenCurry]);
+    testWidgets(
+      'shows empty state when neither saved nor discover recipes match',
+      (tester) async {
+        final firestore = _CountingFirestoreService([savedChickenCurry]);
 
-      await tester.pumpWidget(
-        buildHome(
-          user: _FakeUser('uid-1'),
-          firestoreService: firestore,
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          buildHome(user: _FakeUser('uid-1'), firestoreService: firestore),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), 'zzznonexistent');
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'zzznonexistent');
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.pumpAndSettle();
 
-      expect(find.text('No matching recipes'), findsOneWidget);
-      expect(find.text('Generate with AI'), findsOneWidget);
-    });
+        expect(find.text('No matching recipes'), findsOneWidget);
+        expect(find.text('Generate with AI'), findsOneWidget);
+      },
+    );
 
     testWidgets('searches saved-only recipe without appearing in discover', (
       tester,
     ) async {
-      final firestore =
-          _CountingFirestoreService([savedChickenCurry, savedAvocadoBowl]);
+      final firestore = _CountingFirestoreService([
+        savedChickenCurry,
+        savedAvocadoBowl,
+      ]);
 
       await tester.pumpWidget(
-        buildHome(
-          user: _FakeUser('uid-1'),
-          firestoreService: firestore,
-        ),
+        buildHome(user: _FakeUser('uid-1'), firestoreService: firestore),
       );
       await tester.pumpAndSettle();
 

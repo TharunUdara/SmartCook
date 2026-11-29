@@ -56,9 +56,10 @@ class _AvatarPickerSheetState extends ConsumerState<AvatarPickerSheet> {
     } else {
       final err = ref.read(avatarSelectionControllerProvider).error;
       setState(() {
-        _errorMessage = err is AppException
-            ? err.message
-            : (err?.toString() ?? 'Could not save avatar. Please try again.');
+        _errorMessage = userFacingErrorMessage(
+          err,
+          fallback: 'Could not save avatar. Please try again.',
+        );
       });
     }
   }
@@ -97,8 +98,9 @@ class _AvatarPickerSheetState extends ConsumerState<AvatarPickerSheet> {
                     ),
                   ),
                   IconButton(
-                    onPressed:
-                        isSaving ? null : () => Navigator.of(context).pop(false),
+                    onPressed: isSaving
+                        ? null
+                        : () => Navigator.of(context).pop(false),
                     icon: const Icon(Icons.close_rounded),
                     tooltip: 'Close',
                   ),
@@ -120,29 +122,28 @@ class _AvatarPickerSheetState extends ConsumerState<AvatarPickerSheet> {
                       const SizedBox(height: 8),
                       Text(
                         'Selected Preview',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 16),
                       LayoutBuilder(
                         builder: (context, constraints) {
-                          final crossAxisCount =
-                              constraints.maxWidth >= 520 ? 4 : 3;
+                          final crossAxisCount = constraints.maxWidth >= 520
+                              ? 4
+                              : 3;
                           return GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: AvatarConstants.avatarIds.length,
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: crossAxisCount,
-                              mainAxisSpacing: 14,
-                              crossAxisSpacing: 14,
-                              childAspectRatio: 1,
-                            ),
+                                  crossAxisCount: crossAxisCount,
+                                  mainAxisSpacing: 14,
+                                  crossAxisSpacing: 14,
+                                  childAspectRatio: 1,
+                                ),
                             itemBuilder: (context, index) {
-                              final avatarId =
-                                  AvatarConstants.avatarIds[index];
+                              final avatarId = AvatarConstants.avatarIds[index];
                               final isSelected = avatarId == _selectedAvatarId;
                               return _AvatarGridItem(
                                 avatarId: avatarId,
@@ -150,9 +151,9 @@ class _AvatarPickerSheetState extends ConsumerState<AvatarPickerSheet> {
                                 onTap: isSaving
                                     ? null
                                     : () => setState(() {
-                                          _selectedAvatarId = avatarId;
-                                          _errorMessage = null;
-                                        }),
+                                        _selectedAvatarId = avatarId;
+                                        _errorMessage = null;
+                                      }),
                               );
                             },
                           );
@@ -258,10 +259,7 @@ class _AvatarGridItem extends StatelessWidget {
                       width: isSelected ? 3 : 1.5,
                     ),
                   ),
-                  child: ProfileAvatar(
-                    avatarId: avatarId,
-                    radius: 34,
-                  ),
+                  child: ProfileAvatar(avatarId: avatarId, radius: 34),
                 ),
                 if (isSelected)
                   Positioned(
@@ -273,10 +271,7 @@ class _AvatarGridItem extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AppColors.primary,
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.surface,
-                          width: 2,
-                        ),
+                        border: Border.all(color: AppColors.surface, width: 2),
                       ),
                       child: const Icon(
                         Icons.check_rounded,
