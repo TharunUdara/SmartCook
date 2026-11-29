@@ -14,7 +14,7 @@ import '../../../shared/widgets/glass/glass_filter_chip.dart';
 import '../../../shared/widgets/glass/glass_search_bar.dart';
 import '../../../shared/widgets/glass/liquid_glass_surface.dart';
 import '../../../shared/widgets/loading/recipe_card_skeleton.dart';
-import '../../../shared/widgets/profile_avatar.dart';
+import '../../../shared/widgets/smartcook_brand_header.dart';
 import '../../../shared/widgets/recipe_card.dart';
 import '../../authentication/providers/auth_provider.dart';
 import '../../ingredients/providers/ingredient_provider.dart';
@@ -239,76 +239,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header: Brand left, Avatar + AI Chef stacked right
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      AppColors.primary,
-                                      Color(0xFFFF6D1F),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.restaurant_rounded,
-                                  color: AppColors.background,
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                AppConstants.appName,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge
-                                    ?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Spacer(),
-                        IconButton(
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 40,
-                            minHeight: 40,
-                          ),
-                          onPressed: () => context.push('/auth'),
-                          tooltip: currentUser == null
-                              ? 'Sign in'
-                              : 'Account settings',
-                          icon: currentUser == null
-                              ? const CircleAvatar(
-                                  radius: 18,
-                                  backgroundColor:
-                                      AppColors.surfaceElevated,
-                                  child: Icon(
-                                    Icons.person_outline_rounded,
-                                    color: AppColors.textSecondary,
-                                    size: 20,
-                                  ),
-                                )
-                              : ProfileAvatar(
-                                  avatarId:
-                                      ref.watch(selectedAvatarIdProvider),
-                                  radius: 18,
-                                  showBorder: true,
-                                  borderColor: AppColors.primary,
-                                  borderWidth: 1.5,
-                                ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
+                    // Header: Consistent brand header shared with Generate & Saved
+                    const SmartCookBrandHeader(),
+                    const SizedBox(height: 16),
                     if (!FirebaseService.isInitialized &&
                         FirebaseService.initializationError != null) ...[
                       Container(

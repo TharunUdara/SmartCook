@@ -13,9 +13,9 @@ abstract final class AppTheme {
     const colorScheme = ColorScheme.dark(
       brightness: Brightness.dark,
       primary: AppColors.primary,
-      onPrimary: Color(0xFF131313),
+      onPrimary: Color(0xFF121010),
       secondary: AppColors.secondary,
-      onSecondary: Color(0xFF131313),
+      onSecondary: Color(0xFF121010),
       tertiary: AppColors.success,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,

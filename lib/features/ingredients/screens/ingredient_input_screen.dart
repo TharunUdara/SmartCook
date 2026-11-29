@@ -6,8 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../shared/widgets/glass/glass_filter_chip.dart';
-import '../../../shared/widgets/profile_avatar.dart';
-import '../../authentication/providers/auth_provider.dart';
+import '../../../shared/widgets/smartcook_brand_header.dart';
 import '../../recipes/providers/recipe_generation_provider.dart';
 import '../providers/ingredient_provider.dart';
 
@@ -78,7 +77,6 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
     final inputState = ref.watch(ingredientInputProvider);
     final generationState = ref.watch(recipeGenerationProvider);
     final isLoading = generationState.isLoading;
-    final currentUser = ref.watch(authStateProvider).value;
 
     return Scaffold(
       body: SafeArea(
@@ -89,54 +87,7 @@ class _IngredientInputScreenState extends ConsumerState<IngredientInputScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Top brand header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, Color(0xFFFF6D1F)],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.restaurant_rounded,
-                      color: AppColors.background,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    AppConstants.appName,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () => context.push('/auth'),
-                    tooltip: currentUser == null ? 'Sign in' : 'Account settings',
-                    icon: currentUser == null
-                        ? const CircleAvatar(
-                            radius: 18,
-                            backgroundColor: AppColors.surfaceElevated,
-                            child: Icon(
-                              Icons.person_outline_rounded,
-                              color: AppColors.textSecondary,
-                              size: 20,
-                            ),
-                          )
-                        : ProfileAvatar(
-                            avatarId: ref.watch(selectedAvatarIdProvider),
-                            radius: 18,
-                            showBorder: true,
-                            borderColor: AppColors.primary,
-                            borderWidth: 1.5,
-                          ),
-                  ),
-                ],
-              ),
+              const SmartCookBrandHeader(),
               const SizedBox(height: 16),
 
               // AI Smart Pantry pill

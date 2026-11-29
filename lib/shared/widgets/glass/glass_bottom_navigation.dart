@@ -41,7 +41,7 @@ class GlassBottomNavigation extends StatelessWidget {
             child: LiquidGlassSurface(
               blurSigma: 22,
               borderRadius: BorderRadius.circular(32),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               tintColor: const Color(0xCC22201F),
               borderColor: const Color(0x3DFFFFFF),
               child: Row(
@@ -79,7 +79,7 @@ class _NavItemButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final buttonRadius = BorderRadius.circular(32);
+    final pillRadius = BorderRadius.circular(999);
     return Semantics(
       button: true,
       selected: isSelected,
@@ -87,48 +87,52 @@ class _NavItemButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: buttonRadius,
+          borderRadius: pillRadius,
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.primary.withValues(alpha: 0.14)
-                  : Colors.transparent,
-              borderRadius: buttonRadius,
-              border: isSelected
-                  ? Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.25),
-                      width: 1,
-                    )
-                  : null,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  isSelected ? destination.selectedIcon : destination.icon,
-                  size: 22,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  destination.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          child: Center(
+            heightFactor: 1.0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(minWidth: 74),
+              padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 14),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppColors.primary.withValues(alpha: 0.16)
+                    : Colors.transparent,
+                borderRadius: pillRadius,
+                border: isSelected
+                    ? Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.28),
+                        width: 1,
+                      )
+                    : null,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isSelected ? destination.selectedIcon : destination.icon,
+                    size: 20,
                     color: isSelected
                         ? AppColors.primary
                         : AppColors.textSecondary,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    destination.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

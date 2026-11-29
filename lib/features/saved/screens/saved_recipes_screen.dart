@@ -3,15 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../models/recipe.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
 import '../../../shared/widgets/glass/glass_filter_chip.dart';
 import '../../../shared/widgets/glass/glass_search_bar.dart';
 import '../../../shared/widgets/loading/recipe_card_skeleton.dart';
-import '../../../shared/widgets/profile_avatar.dart';
 import '../../../shared/widgets/recipe_card.dart';
+import '../../../shared/widgets/smartcook_brand_header.dart';
 import '../../authentication/providers/auth_provider.dart';
 import '../../ingredients/providers/ingredient_provider.dart';
 import '../../recipes/providers/recipe_generation_provider.dart';
@@ -72,59 +71,13 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
             // Top brand bar
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primary, Color(0xFFFF6D1F)],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.restaurant_rounded,
-                      color: AppColors.background,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    AppConstants.appName,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const Spacer(),
-                  if (user == null)
-                    Text(
-                      'Saved Recipes',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  if (user == null) const Spacer(),
-                  IconButton(
-                    onPressed: () => context.push('/auth'),
-                    tooltip: user == null ? 'Sign in' : 'Account settings',
-                    icon: user == null
-                        ? const CircleAvatar(
-                            radius: 18,
-                            backgroundColor: AppColors.surfaceElevated,
-                            child: Icon(
-                              Icons.person_outline_rounded,
-                              color: AppColors.textSecondary,
-                              size: 20,
-                            ),
-                          )
-                        : ProfileAvatar(
-                            avatarId: ref.watch(selectedAvatarIdProvider),
-                            radius: 18,
-                            showBorder: true,
-                            borderColor: AppColors.primary,
-                            borderWidth: 1.5,
-                          ),
-                  ),
-                ],
+              child: SmartCookBrandHeader(
+                middleWidget: user == null
+                    ? Text(
+                        'Saved Recipes',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      )
+                    : null,
               ),
             ),
 

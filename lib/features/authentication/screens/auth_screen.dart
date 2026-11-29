@@ -8,6 +8,7 @@ import '../../../core/utils/validators.dart';
 import '../../../services/firebase_service.dart';
 import '../../../shared/widgets/glass/glass_icon_button.dart';
 import '../../../shared/widgets/profile_avatar.dart';
+import '../../../shared/widgets/smartcook_brand_mark.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/avatar_picker_sheet.dart';
 
@@ -214,6 +215,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ),
                         ),
                       ],
+                      Row(
+                        children: [
+                          const SmartCookLogoMark(size: 46, badgeRadius: 14),
+                          const SizedBox(width: 12),
+                          const SmartCookWordmark(fontSize: 22),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
                       Text(
                         _isRegister
                             ? 'Join SmartCook'
