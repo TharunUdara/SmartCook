@@ -12,6 +12,7 @@ import '../../../services/firebase_service.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/glass/glass_filter_chip.dart';
 import '../../../shared/widgets/glass/glass_search_bar.dart';
+import '../../../shared/widgets/glass/liquid_glass_surface.dart';
 import '../../../shared/widgets/loading/recipe_card_skeleton.dart';
 import '../../../shared/widgets/profile_avatar.dart';
 import '../../../shared/widgets/recipe_card.dart';
@@ -28,15 +29,94 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
   final _searchController = TextEditingController();
+  final PageController _carouselController =
+      PageController(viewportFraction: 0.80);
+
   Timer? _searchDebounce;
+  Timer? _carouselTimer;
+  int _currentCarouselPage = 0;
+  bool _isUserInteracting = false;
+  bool _isAppActive = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.listenManual(selectedCategoryProvider, (previous, next) {
+        if (previous != next) {
+          _resetCarousel();
+        }
+      });
+      _startCarouselTimer();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final active = state == AppLifecycleState.resumed;
+    if (active == _isAppActive) return;
+    _isAppActive = active;
+    if (_isAppActive) {
+      _startCarouselTimer();
+    } else {
+      _stopCarouselTimer();
+    }
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchDebounce?.cancel();
+    _stopCarouselTimer();
+    _carouselController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _stopCarouselTimer() {
+    _carouselTimer?.cancel();
+    _carouselTimer = null;
+  }
+
+  void _startCarouselTimer() {
+    _stopCarouselTimer();
+    if (!_isAppActive || _isUserInteracting || !mounted) return;
+    _carouselTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_isAppActive || _isUserInteracting) return;
+      final featuredCount = ref.read(featuredRecipesProvider).length;
+      if (featuredCount <= 1 || !_carouselController.hasClients) return;
+
+      final nextPage = (_currentCarouselPage + 1) % featuredCount;
+      _carouselController.animateToPage(
+        nextPage,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  void _resetCarousel() {
+    if (!mounted) return;
+    setState(() => _currentCarouselPage = 0);
+    if (_carouselController.hasClients) {
+      _carouselController.jumpToPage(0);
+    }
+    _startCarouselTimer();
+  }
+
+  void _jumpToCarouselPage(int index) {
+    if (!_carouselController.hasClients) return;
+    _carouselController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+    _startCarouselTimer();
   }
 
   void _onSearchChanged(String value) {
@@ -121,6 +201,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final currentUser = ref.watch(authStateProvider).value;
     final pantryCount = ref.watch(ingredientInputProvider).ingredients.length;
 
+    final safeCarouselIndex = featuredRecipes.isEmpty
+        ? 0
+        : _currentCarouselPage.clamp(0, featuredRecipes.length - 1);
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -132,58 +216,85 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Header: Brand left, Avatar + AI Chef stacked right
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [AppColors.primary, Color(0xFFFF6D1F)],
-                            ),
-                            borderRadius: BorderRadius.circular(12),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      AppColors.primary,
+                                      Color(0xFFFF6D1F),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.restaurant_rounded,
+                                  color: AppColors.background,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                AppConstants.appName,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                            ],
                           ),
-                          child: const Icon(
-                            Icons.restaurant_rounded,
-                            color: AppColors.background,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          AppConstants.appName,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const Spacer(),
-                        IconButton(
-                          onPressed: () => context.push('/auth'),
-                          tooltip: currentUser == null
-                              ? 'Sign in'
-                              : 'Account settings',
-                          icon: currentUser == null
-                              ? const CircleAvatar(
-                                  radius: 18,
-                                  backgroundColor: AppColors.surfaceElevated,
-                                  child: Icon(
-                                    Icons.person_outline_rounded,
-                                    color: AppColors.textSecondary,
-                                    size: 20,
-                                  ),
-                                )
-                              : ProfileAvatar(
-                                  avatarId:
-                                      ref.watch(selectedAvatarIdProvider),
-                                  radius: 18,
-                                  showBorder: true,
-                                  borderColor: AppColors.primary,
-                                  borderWidth: 1.5,
-                                ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 40,
+                                minHeight: 40,
+                              ),
+                              onPressed: () => context.push('/auth'),
+                              tooltip: currentUser == null
+                                  ? 'Sign in'
+                                  : 'Account settings',
+                              icon: currentUser == null
+                                  ? const CircleAvatar(
+                                      radius: 18,
+                                      backgroundColor:
+                                          AppColors.surfaceElevated,
+                                      child: Icon(
+                                        Icons.person_outline_rounded,
+                                        color: AppColors.textSecondary,
+                                        size: 20,
+                                      ),
+                                    )
+                                  : ProfileAvatar(
+                                      avatarId:
+                                          ref.watch(selectedAvatarIdProvider),
+                                      radius: 18,
+                                      showBorder: true,
+                                      borderColor: AppColors.primary,
+                                      borderWidth: 1.5,
+                                    ),
+                            ),
+                            const SizedBox(height: 6),
+                            _HeaderAiChefButton(
+                              onTap: () => context.go('/generate'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 10),
                     if (!FirebaseService.isInitialized &&
                         FirebaseService.initializationError != null) ...[
                       Container(
@@ -217,53 +328,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ],
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'What are we cooking today?',
-                            style: Theme.of(context).textTheme.headlineLarge,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap: () => context.go('/generate'),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceElevated,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: AppColors.primary.withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.bolt_rounded,
-                                  size: 14,
-                                  color: AppColors.primary,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'AI CHEF',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.secondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'What are we cooking today?',
+                      style: Theme.of(context).textTheme.headlineLarge,
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -334,41 +401,109 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             shape: BoxShape.circle,
                           ),
                         ),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: () => context.go('/generate'),
-                          child: const Text(
-                            'AI Chef ›',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),
                 ),
                 SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 296,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: featuredRecipes.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 14),
-                      itemBuilder: (context, index) {
-                        final recipe = featuredRecipes[index];
-                        final isSaved = savedIds.contains(recipe.id) ||
-                            savedNames.contains(recipe.name.toLowerCase());
-                        return FeaturedRecipeCard(
-                          recipe: recipe,
-                          isSaved: isSaved,
-                          onTap: () => _openRecipe(recipe),
-                          onToggleSave: () => _toggleSave(recipe, isSaved),
-                        );
-                      },
-                    ),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 300,
+                        child: Listener(
+                          onPointerDown: (_) {
+                            _isUserInteracting = true;
+                            _stopCarouselTimer();
+                          },
+                          onPointerUp: (_) {
+                            _isUserInteracting = false;
+                            _startCarouselTimer();
+                          },
+                          onPointerCancel: (_) {
+                            _isUserInteracting = false;
+                            _startCarouselTimer();
+                          },
+                          child: NotificationListener<ScrollNotification>(
+                            onNotification: (notification) {
+                              if (notification is ScrollStartNotification &&
+                                  notification.dragDetails != null) {
+                                _isUserInteracting = true;
+                                _stopCarouselTimer();
+                              } else if (notification
+                                  is ScrollEndNotification) {
+                                _isUserInteracting = false;
+                                _startCarouselTimer();
+                              }
+                              return false;
+                            },
+                            child: PageView.builder(
+                              controller: _carouselController,
+                              padEnds: false,
+                              itemCount: featuredRecipes.length,
+                              onPageChanged: (index) {
+                                if (!mounted) return;
+                                setState(() => _currentCarouselPage = index);
+                              },
+                              itemBuilder: (context, index) {
+                                final recipe = featuredRecipes[index];
+                                final isSaved = savedIds.contains(recipe.id) ||
+                                    savedNames
+                                        .contains(recipe.name.toLowerCase());
+                                return Padding(
+                                  padding: EdgeInsets.only(
+                                    left: index == 0 ? 20 : 6,
+                                    right: index == featuredRecipes.length - 1
+                                        ? 20
+                                        : 6,
+                                  ),
+                                  child: FeaturedRecipeCard(
+                                    width: double.infinity,
+                                    recipe: recipe,
+                                    isSaved: isSaved,
+                                    onTap: () => _openRecipe(recipe),
+                                    onToggleSave: () =>
+                                        _toggleSave(recipe, isSaved),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (featuredRecipes.length > 1) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children:
+                              List.generate(featuredRecipes.length, (index) {
+                            final isActive = index == safeCarouselIndex;
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _jumpToCarouselPage(index),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 4,
+                                ),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 240),
+                                  curve: Curves.easeOutCubic,
+                                  width: isActive ? 24 : 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: isActive
+                                        ? AppColors.primary
+                                        : AppColors.textMuted
+                                            .withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -664,6 +799,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
     ];
+  }
+}
+
+class _HeaderAiChefButton extends StatelessWidget {
+  const _HeaderAiChefButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LiquidGlassSurface(
+      blurSigma: 14,
+      borderRadius: BorderRadius.circular(999),
+      tintColor: AppColors.primary.withValues(alpha: 0.16),
+      borderColor: AppColors.primary.withValues(alpha: 0.45),
+      showShadow: false,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 13,
+                  color: AppColors.primary,
+                ),
+                SizedBox(width: 5),
+                Text(
+                  'AI Chef',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

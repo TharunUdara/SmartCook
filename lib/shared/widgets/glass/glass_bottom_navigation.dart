@@ -39,11 +39,11 @@ class GlassBottomNavigation extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: LiquidGlassSurface(
-              blurSigma: 20,
+              blurSigma: 22,
               borderRadius: BorderRadius.circular(32),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              tintColor: AppColors.surfaceElevated.withValues(alpha: 0.80),
-              borderColor: AppColors.glassBorder,
+              tintColor: const Color(0xCC22201F),
+              borderColor: const Color(0x3DFFFFFF),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: List.generate(destinations.length, (index) {
@@ -79,6 +79,7 @@ class _NavItemButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final buttonRadius = BorderRadius.circular(16);
     return Semantics(
       button: true,
       selected: isSelected,
@@ -86,7 +87,7 @@ class _NavItemButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: buttonRadius,
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
@@ -96,10 +97,10 @@ class _NavItemButton extends StatelessWidget {
               color: isSelected
                   ? AppColors.primary.withValues(alpha: 0.16)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: buttonRadius,
               border: isSelected
                   ? Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.35),
+                      color: AppColors.primary.withValues(alpha: 0.30),
                     )
                   : null,
             ),

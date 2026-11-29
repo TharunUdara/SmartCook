@@ -1,10 +1,12 @@
 import '../../models/ingredient.dart';
 import '../../models/recipe.dart';
 
-/// Curated sample recipes for the Home discovery feed.
-/// Explicitly tagged with `isSampleData: true` to distinguish them from live AI results.
+/// Curated sample recipes for the Home discovery feed (at least 3 per category).
+/// Explicitly tagged with `isSampleData: true` to distinguish them from live AI results
+/// and users' Firestore saved recipes.
 abstract final class SampleRecipes {
   static final List<Recipe> all = [
+    // ─── Dinner (3) ──────────────────────────────────────────────────────────
     Recipe(
       id: 'sample-tuscan-salmon',
       name: 'Creamy Tuscan Garlic Butter Salmon',
@@ -70,6 +72,37 @@ abstract final class SampleRecipes {
       ],
     ),
     Recipe(
+      id: 'sample-herb-chicken-pasta',
+      name: 'Lemon Herb Garlic Chicken Pasta',
+      description:
+          'Tender seared chicken tossed with al dente linguine, roasted garlic, fresh parsley, and bright lemon zest.',
+      category: 'Dinner',
+      preparationTimeMinutes: 10,
+      cookingTimeMinutes: 20,
+      totalTimeMinutes: 30,
+      difficulty: 'Easy',
+      servings: 2,
+      dietaryLabels: const ['High-Protein'],
+      imageAsset: 'assets/images/garlic_chicken.jpg',
+      isFeatured: false,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Linguine pasta', quantity: '200', unit: 'g'),
+        Ingredient(name: 'Chicken breast, sliced', quantity: '250', unit: 'g'),
+        Ingredient(name: 'Garlic cloves', quantity: '4', unit: 'cloves'),
+        Ingredient(name: 'Lemon juice and zest', quantity: '1', unit: 'lemon'),
+        Ingredient(name: 'Olive oil', quantity: '2', unit: 'tbsp'),
+      ],
+      instructions: const [
+        'Boil salted water and cook linguine until al dente, reserving 1/2 cup of pasta water.',
+        'Season chicken slices and sear in olive oil until golden and cooked through.',
+        'Sauté minced garlic for 30 seconds, then add pasta, lemon juice, zest, and a splash of pasta water.',
+        'Toss until glossy and serve topped with fresh parsley.',
+      ],
+    ),
+
+    // ─── Breakfast (3) ───────────────────────────────────────────────────────
+    Recipe(
       id: 'sample-avocado-toast',
       name: 'Poached Egg & Sourdough Avo Toast',
       description:
@@ -82,7 +115,7 @@ abstract final class SampleRecipes {
       servings: 2,
       dietaryLabels: const ['Vegetarian'],
       imageAsset: 'assets/images/avocado_toast.jpg',
-      isFeatured: false,
+      isFeatured: true,
       isSampleData: true,
       ingredients: const [
         Ingredient(name: 'Sourdough bread slices', quantity: '2', unit: 'slices'),
@@ -98,6 +131,64 @@ abstract final class SampleRecipes {
         'Spread smashed avocado onto toast, top with poached eggs, and finish with chili flakes.',
       ],
     ),
+    Recipe(
+      id: 'sample-spinach-omelette',
+      name: 'Savory Garlic Spinach & Feta Omelette',
+      description:
+          'Fluffy three-egg omelette folded around sautéed baby spinach, sweet cherry tomatoes, and crumbled feta.',
+      category: 'Breakfast',
+      preparationTimeMinutes: 5,
+      cookingTimeMinutes: 8,
+      totalTimeMinutes: 13,
+      difficulty: 'Easy',
+      servings: 1,
+      dietaryLabels: const ['Vegetarian', 'Gluten-Free', 'Keto'],
+      imageAsset: 'assets/images/avocado_toast.jpg',
+      isFeatured: true,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Large eggs', quantity: '3', unit: 'eggs'),
+        Ingredient(name: 'Baby spinach', quantity: '1', unit: 'cup'),
+        Ingredient(name: 'Cherry tomatoes, halved', quantity: '1/3', unit: 'cup'),
+        Ingredient(name: 'Crumbled feta cheese', quantity: '2', unit: 'tbsp'),
+        Ingredient(name: 'Unsalted butter', quantity: '1', unit: 'tsp'),
+      ],
+      instructions: const [
+        'Whisk eggs with a pinch of salt and black pepper until slightly frothy.',
+        'Melt butter in a nonstick skillet over medium heat and wilt spinach with tomatoes for 2 minutes.',
+        'Pour in eggs, gently pull edges inward as they set, sprinkle feta on one half, and fold.',
+      ],
+    ),
+    Recipe(
+      id: 'sample-warm-berry-oats',
+      name: 'Cinnamon Vanilla Berry Oatmeal',
+      description:
+          'Creamy rolled oats simmered with cinnamon, vanilla, and warm stewed berries for a comforting morning bowl.',
+      category: 'Breakfast',
+      preparationTimeMinutes: 5,
+      cookingTimeMinutes: 10,
+      totalTimeMinutes: 15,
+      difficulty: 'Easy',
+      servings: 1,
+      dietaryLabels: const ['Vegetarian'],
+      imageAsset: 'assets/images/avocado_toast.jpg',
+      isFeatured: false,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Rolled oats', quantity: '1/2', unit: 'cup'),
+        Ingredient(name: 'Milk or oat milk', quantity: '1', unit: 'cup'),
+        Ingredient(name: 'Mixed berries', quantity: '1/2', unit: 'cup'),
+        Ingredient(name: 'Ground cinnamon', quantity: '1/2', unit: 'tsp'),
+        Ingredient(name: 'Maple syrup', quantity: '1', unit: 'tbsp'),
+      ],
+      instructions: const [
+        'Combine oats, milk, and cinnamon in a small saucepan over medium heat.',
+        'Simmer for 6 to 8 minutes, stirring occasionally, until thick and creamy.',
+        'Top with berries and drizzle with maple syrup before serving.',
+      ],
+    ),
+
+    // ─── Lunch (3) ───────────────────────────────────────────────────────────
     Recipe(
       id: 'sample-garlic-chicken',
       name: 'Creamy Garlic Spinach Skillet Chicken',
@@ -128,6 +219,64 @@ abstract final class SampleRecipes {
       ],
     ),
     Recipe(
+      id: 'sample-salmon-rice-bowl',
+      name: 'Crispy Salmon & Avocado Rice Bowl',
+      description:
+          'Flaky seared salmon served over steamed jasmine rice with diced avocado, cucumber, and sesame soy drizzle.',
+      category: 'Lunch',
+      preparationTimeMinutes: 10,
+      cookingTimeMinutes: 15,
+      totalTimeMinutes: 25,
+      difficulty: 'Easy',
+      servings: 2,
+      dietaryLabels: const ['High-Protein', 'Dairy-Free'],
+      imageAsset: 'assets/images/tuscan_salmon.jpg',
+      isFeatured: true,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Salmon fillets', quantity: '2', unit: 'pieces'),
+        Ingredient(name: 'Cooked jasmine rice', quantity: '2', unit: 'cups'),
+        Ingredient(name: 'Ripe avocado, sliced', quantity: '1', unit: 'whole'),
+        Ingredient(name: 'Cucumber, diced', quantity: '1/2', unit: 'cup'),
+        Ingredient(name: 'Soy sauce', quantity: '2', unit: 'tbsp'),
+      ],
+      instructions: const [
+        'Season salmon with salt and sear skin-side down for 4 minutes, then flip for 3 minutes.',
+        'Divide warm jasmine rice between two bowls and arrange avocado and cucumber on top.',
+        'Flake salmon over the rice and drizzle with soy sauce and toasted sesame seeds.',
+      ],
+    ),
+    Recipe(
+      id: 'sample-sesame-noodle-bowl',
+      name: 'Chilled Sesame Garlic Ramen Salad',
+      description:
+          'Springy noodles tossed in a nutty sesame-garlic dressing with crisp cucumber, scallions, and soft egg.',
+      category: 'Lunch',
+      preparationTimeMinutes: 10,
+      cookingTimeMinutes: 8,
+      totalTimeMinutes: 18,
+      difficulty: 'Easy',
+      servings: 2,
+      dietaryLabels: const ['Vegetarian'],
+      imageAsset: 'assets/images/miso_ramen.jpg',
+      isFeatured: false,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Ramen noodles', quantity: '180', unit: 'g'),
+        Ingredient(name: 'Toasted sesame oil', quantity: '1', unit: 'tbsp'),
+        Ingredient(name: 'Soy sauce', quantity: '2', unit: 'tbsp'),
+        Ingredient(name: 'Rice vinegar', quantity: '1', unit: 'tbsp'),
+        Ingredient(name: 'Sliced scallions', quantity: '2', unit: 'stalks'),
+      ],
+      instructions: const [
+        'Cook noodles according to package instructions, then rinse under cold water and drain well.',
+        'Whisk sesame oil, soy sauce, rice vinegar, and grated garlic in a bowl.',
+        'Toss noodles with dressing and top with scallions and sesame seeds.',
+      ],
+    ),
+
+    // ─── Desserts (3) ────────────────────────────────────────────────────────
+    Recipe(
       id: 'sample-berry-parfait',
       name: 'Honeyed Greek Yogurt Berry Crunch',
       description:
@@ -140,7 +289,7 @@ abstract final class SampleRecipes {
       servings: 1,
       dietaryLabels: const ['Vegetarian', 'Gluten-Free'],
       imageAsset: 'assets/images/avocado_toast.jpg',
-      isFeatured: false,
+      isFeatured: true,
       isSampleData: true,
       ingredients: const [
         Ingredient(name: 'Greek yogurt', quantity: '1', unit: 'cup'),
@@ -155,6 +304,64 @@ abstract final class SampleRecipes {
       ],
     ),
     Recipe(
+      id: 'sample-dark-choc-mousse',
+      name: 'Silky Dark Chocolate Avocado Mousse',
+      description:
+          'Velvety dark cocoa mousse blended with ripe avocado, maple syrup, and a pinch of flaky sea salt.',
+      category: 'Desserts',
+      preparationTimeMinutes: 10,
+      cookingTimeMinutes: 0,
+      totalTimeMinutes: 10,
+      difficulty: 'Easy',
+      servings: 2,
+      dietaryLabels: const ['Vegan', 'Gluten-Free', 'Dairy-Free'],
+      imageAsset: 'assets/images/avocado_toast.jpg',
+      isFeatured: true,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Ripe avocados', quantity: '2', unit: 'whole'),
+        Ingredient(name: 'Unsweetened cocoa powder', quantity: '1/4', unit: 'cup'),
+        Ingredient(name: 'Maple syrup', quantity: '3', unit: 'tbsp'),
+        Ingredient(name: 'Vanilla extract', quantity: '1', unit: 'tsp'),
+        Ingredient(name: 'Pinch of sea salt', quantity: '1', unit: 'pinch'),
+      ],
+      instructions: const [
+        'Scoop avocado flesh into a food processor with cocoa powder, maple syrup, vanilla, and salt.',
+        'Blend until completely smooth and glossy, scraping down the sides as needed.',
+        'Spoon into ramekins and chill for 15 minutes before serving.',
+      ],
+    ),
+    Recipe(
+      id: 'sample-cinnamon-apple-crisp',
+      name: 'Skillet Cinnamon Apple Oat Crisp',
+      description:
+          'Warm spiced apples baked under a golden brown sugar and rolled oat crumble.',
+      category: 'Desserts',
+      preparationTimeMinutes: 10,
+      cookingTimeMinutes: 20,
+      totalTimeMinutes: 30,
+      difficulty: 'Easy',
+      servings: 3,
+      dietaryLabels: const ['Vegetarian'],
+      imageAsset: 'assets/images/garlic_chicken.jpg',
+      isFeatured: false,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Apples, thinly sliced', quantity: '3', unit: 'medium'),
+        Ingredient(name: 'Rolled oats', quantity: '1/2', unit: 'cup'),
+        Ingredient(name: 'Unsalted butter, melted', quantity: '2', unit: 'tbsp'),
+        Ingredient(name: 'Brown sugar', quantity: '2', unit: 'tbsp'),
+        Ingredient(name: 'Ground cinnamon', quantity: '1', unit: 'tsp'),
+      ],
+      instructions: const [
+        'Toss sliced apples with half the cinnamon and 1 tablespoon brown sugar in an oven-safe skillet.',
+        'Mix oats, melted butter, remaining sugar, and cinnamon, then scatter over apples.',
+        'Bake at 190°C (375°F) for 20 minutes until apples are tender and topping is crisp.',
+      ],
+    ),
+
+    // ─── Snacks (3) ──────────────────────────────────────────────────────────
+    Recipe(
       id: 'sample-crispy-chickpeas',
       name: 'Spiced Garlic Roasted Chickpeas',
       description:
@@ -167,7 +374,7 @@ abstract final class SampleRecipes {
       servings: 2,
       dietaryLabels: const ['Vegan', 'Gluten-Free'],
       imageAsset: 'assets/images/garlic_chicken.jpg',
-      isFeatured: false,
+      isFeatured: true,
       isSampleData: true,
       ingredients: const [
         Ingredient(name: 'Canned chickpeas, drained', quantity: '1', unit: 'can'),
@@ -179,6 +386,61 @@ abstract final class SampleRecipes {
         'Pat chickpeas completely dry with a clean kitchen towel.',
         'Toss with olive oil, smoked paprika, garlic powder, and salt.',
         'Roast at 200°C (400°F) for 20 minutes, shaking halfway, until crisp.',
+      ],
+    ),
+    Recipe(
+      id: 'sample-garlic-parmesan-edamame',
+      name: 'Seared Garlic Chili Edamame',
+      description:
+          'Blistered edamame pods pan-tossed with toasted garlic, sesame oil, and a touch of red chili flakes.',
+      category: 'Snacks',
+      preparationTimeMinutes: 3,
+      cookingTimeMinutes: 7,
+      totalTimeMinutes: 10,
+      difficulty: 'Easy',
+      servings: 2,
+      dietaryLabels: const ['Vegan', 'High-Protein', 'Gluten-Free'],
+      imageAsset: 'assets/images/miso_ramen.jpg',
+      isFeatured: true,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Edamame in pods', quantity: '2', unit: 'cups'),
+        Ingredient(name: 'Sesame oil', quantity: '1', unit: 'tbsp'),
+        Ingredient(name: 'Garlic cloves, minced', quantity: '2', unit: 'cloves'),
+        Ingredient(name: 'Red chili flakes', quantity: '1/2', unit: 'tsp'),
+        Ingredient(name: 'Flaky sea salt', quantity: '1/2', unit: 'tsp'),
+      ],
+      instructions: const [
+        'Heat sesame oil in a skillet over medium-high heat and add edamame pods.',
+        'Sear for 4 to 5 minutes until lightly blistered in spots.',
+        'Add minced garlic and chili flakes, toss for 1 minute, finish with sea salt, and serve.',
+      ],
+    ),
+    Recipe(
+      id: 'sample-herb-ricotta-crostini',
+      name: 'Roasted Tomato & Garlic Crostini',
+      description:
+          'Crisp toasted baguette rounds rubbed with fresh garlic and topped with blistered cherry tomatoes and basil.',
+      category: 'Snacks',
+      preparationTimeMinutes: 5,
+      cookingTimeMinutes: 10,
+      totalTimeMinutes: 15,
+      difficulty: 'Easy',
+      servings: 3,
+      dietaryLabels: const ['Vegetarian'],
+      imageAsset: 'assets/images/avocado_toast.jpg',
+      isFeatured: false,
+      isSampleData: true,
+      ingredients: const [
+        Ingredient(name: 'Baguette, sliced', quantity: '8', unit: 'slices'),
+        Ingredient(name: 'Cherry tomatoes, halved', quantity: '1', unit: 'cup'),
+        Ingredient(name: 'Olive oil', quantity: '2', unit: 'tbsp'),
+        Ingredient(name: 'Garlic clove, halved', quantity: '1', unit: 'clove'),
+      ],
+      instructions: const [
+        'Brush baguette slices with olive oil and toast until crisp and golden.',
+        'Rub warm toast lightly with cut garlic clove.',
+        'Top with roasted cherry tomatoes, flaky salt, and torn basil leaves.',
       ],
     ),
   ];

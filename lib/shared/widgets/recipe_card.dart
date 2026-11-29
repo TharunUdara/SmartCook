@@ -13,17 +13,19 @@ class FeaturedRecipeCard extends StatelessWidget {
     required this.onTap,
     this.isSaved = false,
     this.onToggleSave,
+    this.width = 280,
   });
 
   final Recipe recipe;
   final VoidCallback onTap;
   final bool isSaved;
   final VoidCallback? onToggleSave;
+  final double? width;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 280,
+      width: width,
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
