@@ -32,11 +32,13 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with WidgetsBindingObserver {
   final _searchController = TextEditingController();
-  final PageController _carouselController =
-      PageController(viewportFraction: 0.80);
+  // Virtual index multiplier for seamless infinite looping.
+  static const int _carouselLoopMultiplier = 500;
+  late final PageController _carouselController;
 
   Timer? _searchDebounce;
   Timer? _carouselTimer;
+  // Tracks the logical (real) page index shown to the user.
   int _currentCarouselPage = 0;
   bool _isUserInteracting = false;
   bool _isAppActive = true;
@@ -44,6 +46,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void initState() {
     super.initState();
+    // Build the PageController with an initial virtual midpoint page so that
+    // the carousel can loop infinitely in both directions.
+    final featuredCount = ref.read(featuredRecipesProvider).length;
+    final initialVirtualPage =
+        featuredCount > 0 ? featuredCount * _carouselLoopMultiplier : 0;
+    _carouselController = PageController(
+      viewportFraction: 0.84,
+      initialPage: initialVirtualPage,
+    );
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -91,9 +102,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       final featuredCount = ref.read(featuredRecipesProvider).length;
       if (featuredCount <= 1 || !_carouselController.hasClients) return;
 
-      final nextPage = (_currentCarouselPage + 1) % featuredCount;
+      // Advance by one virtual page — the modulo mapping handles the loop.
+      final nextVirtualPage =
+          (_carouselController.page?.round() ?? 0) + 1;
       _carouselController.animateToPage(
-        nextPage,
+        nextVirtualPage,
         duration: const Duration(milliseconds: 420),
         curve: Curves.easeOutCubic,
       );
@@ -104,15 +117,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!mounted) return;
     setState(() => _currentCarouselPage = 0);
     if (_carouselController.hasClients) {
-      _carouselController.jumpToPage(0);
+      final featuredCount = ref.read(featuredRecipesProvider).length;
+      final midpoint =
+          featuredCount > 0 ? featuredCount * _carouselLoopMultiplier : 0;
+      _carouselController.jumpToPage(midpoint);
     }
     _startCarouselTimer();
   }
 
-  void _jumpToCarouselPage(int index) {
+  void _jumpToCarouselPage(int realIndex) {
     if (!_carouselController.hasClients) return;
+    // Compute the nearest virtual page that maps to realIndex.
+    final currentVirtual = _carouselController.page?.round() ?? 0;
+    final featuredCount = ref.read(featuredRecipesProvider).length;
+    if (featuredCount == 0) return;
+    final currentReal = currentVirtual % featuredCount;
+    final delta = (realIndex - currentReal + featuredCount) % featuredCount;
+    final targetVirtual = currentVirtual + delta;
     _carouselController.animateToPage(
-      index,
+      targetVirtual,
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeOutCubic,
     );
@@ -253,44 +276,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                         ),
                         const Spacer(),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            IconButton(
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 40,
-                                minHeight: 40,
-                              ),
-                              onPressed: () => context.push('/auth'),
-                              tooltip: currentUser == null
-                                  ? 'Sign in'
-                                  : 'Account settings',
-                              icon: currentUser == null
-                                  ? const CircleAvatar(
-                                      radius: 18,
-                                      backgroundColor:
-                                          AppColors.surfaceElevated,
-                                      child: Icon(
-                                        Icons.person_outline_rounded,
-                                        color: AppColors.textSecondary,
-                                        size: 20,
-                                      ),
-                                    )
-                                  : ProfileAvatar(
-                                      avatarId:
-                                          ref.watch(selectedAvatarIdProvider),
-                                      radius: 18,
-                                      showBorder: true,
-                                      borderColor: AppColors.primary,
-                                      borderWidth: 1.5,
-                                    ),
-                            ),
-                            const SizedBox(height: 6),
-                            _HeaderAiChefButton(
-                              onTap: () => context.go('/generate'),
-                            ),
-                          ],
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 40,
+                            minHeight: 40,
+                          ),
+                          onPressed: () => context.push('/auth'),
+                          tooltip: currentUser == null
+                              ? 'Sign in'
+                              : 'Account settings',
+                          icon: currentUser == null
+                              ? const CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor:
+                                      AppColors.surfaceElevated,
+                                  child: Icon(
+                                    Icons.person_outline_rounded,
+                                    color: AppColors.textSecondary,
+                                    size: 20,
+                                  ),
+                                )
+                              : ProfileAvatar(
+                                  avatarId:
+                                      ref.watch(selectedAvatarIdProvider),
+                                  radius: 18,
+                                  showBorder: true,
+                                  borderColor: AppColors.primary,
+                                  borderWidth: 1.5,
+                                ),
                         ),
                       ],
                     ),
@@ -328,10 +342,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       ),
                     ],
-                    Text(
-                      'What are we cooking today?',
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
+                    // Dynamic greeting heading + AI Chef pill side by side.
+                    Builder(builder: (context) {
+                      final firstName = currentUser?.displayName
+                          ?.split(' ')
+                          .firstWhere((s) => s.isNotEmpty,
+                              orElse: () => '');
+                      final greeting = (firstName != null &&
+                              firstName.isNotEmpty)
+                          ? '$firstName, what are we cooking today?'
+                          : 'What are we cooking today?';
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              greeting,
+                              style:
+                                  Theme.of(context).textTheme.headlineLarge,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          _HeaderAiChefButton(
+                            onTap: () => context.go('/generate'),
+                          ),
+                        ],
+                      );
+                    }),
                     const SizedBox(height: 6),
                     Text(
                       'Explore AI-tailored recipes for your ingredients.',
@@ -438,24 +475,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             },
                             child: PageView.builder(
                               controller: _carouselController,
-                              padEnds: false,
-                              itemCount: featuredRecipes.length,
-                              onPageChanged: (index) {
+                              padEnds: true,
+                              // Huge virtual item count for seamless infinite
+                              // looping; actual index derived via modulo.
+                              itemCount: featuredRecipes.length *
+                                  (_carouselLoopMultiplier * 2),
+                              onPageChanged: (virtualIndex) {
                                 if (!mounted) return;
-                                setState(() => _currentCarouselPage = index);
+                                final realIndex =
+                                    virtualIndex % featuredRecipes.length;
+                                setState(
+                                    () => _currentCarouselPage = realIndex);
                               },
-                              itemBuilder: (context, index) {
-                                final recipe = featuredRecipes[index];
-                                final isSaved = savedIds.contains(recipe.id) ||
-                                    savedNames
-                                        .contains(recipe.name.toLowerCase());
+                              itemBuilder: (context, virtualIndex) {
+                                final realIndex =
+                                    virtualIndex % featuredRecipes.length;
+                                final recipe = featuredRecipes[realIndex];
+                                final isSaved =
+                                    savedIds.contains(recipe.id) ||
+                                        savedNames.contains(
+                                            recipe.name.toLowerCase());
                                 return Padding(
-                                  padding: EdgeInsets.only(
-                                    left: index == 0 ? 20 : 6,
-                                    right: index == featuredRecipes.length - 1
-                                        ? 20
-                                        : 6,
-                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6),
                                   child: FeaturedRecipeCard(
                                     width: double.infinity,
                                     recipe: recipe,

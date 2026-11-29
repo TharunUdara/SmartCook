@@ -79,7 +79,7 @@ class _NavItemButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final buttonRadius = BorderRadius.circular(16);
+    final buttonRadius = BorderRadius.circular(32);
     return Semantics(
       button: true,
       selected: isSelected,
@@ -92,15 +92,16 @@ class _NavItemButton extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
             decoration: BoxDecoration(
               color: isSelected
-                  ? AppColors.primary.withValues(alpha: 0.16)
+                  ? AppColors.primary.withValues(alpha: 0.14)
                   : Colors.transparent,
               borderRadius: buttonRadius,
               border: isSelected
                   ? Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.30),
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                      width: 1,
                     )
                   : null,
             ),
