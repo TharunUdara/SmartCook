@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import 'liquid_glass_surface.dart';
 
@@ -84,13 +84,15 @@ class _NavItemButton extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: destination.label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: pillRadius,
-          onTap: onTap,
-          child: Center(
-            heightFactor: 1.0,
+      child: Center(
+        heightFactor: 1.0,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: pillRadius,
+            splashColor: Colors.white.withValues(alpha: 0.12),
+            highlightColor: Colors.white.withValues(alpha: 0.06),
+            onTap: onTap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
