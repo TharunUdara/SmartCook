@@ -83,10 +83,13 @@ Home cooks frequently face two everyday challenges:
         <sub><strong>Cloud Saved Library</strong></sub>
       </td>
       <td align="center">
-        <img src="docs/screenshots/auth_screen.png" width="210" alt="Authentication / Guest Mode" /><br />
-        <sub><strong>Authentication / Guest Mode</strong></sub>
+        <img src="docs/screenshots/auth_screen.png" width="210" alt="Authentication &amp; Guest Mode" /><br />
+        <sub><strong>Authentication &amp; Guest Mode</strong></sub>
       </td>
-      <td></td>
+      <td align="center">
+        <img src="docs/screenshots/profile_screen.png" width="210" alt="Chef Profile &amp; Avatars" /><br />
+        <sub><strong>Chef Profile &amp; Avatars</strong></sub>
+      </td>
     </tr>
   </table>
 </div>
