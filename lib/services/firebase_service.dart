@@ -32,7 +32,7 @@ class FirebaseService {
         }
       }
 
-      if (!_isAppCheckActivated) {
+      if (!_isAppCheckActivated && kDebugMode) {
         await FirebaseAppCheck.instance.activate(
           providerAndroid: kDebugMode
               ? const AndroidDebugProvider()
