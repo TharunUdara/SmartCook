@@ -33,7 +33,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     with WidgetsBindingObserver {
   final _searchController = TextEditingController();
   // Virtual index multiplier for seamless infinite looping.
-  static const int _carouselLoopMultiplier = 500;
+  static const int _carouselLoopMultiplier = 20;
   late final PageController _carouselController;
 
   Timer? _searchDebounce;
