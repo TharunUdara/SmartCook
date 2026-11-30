@@ -1,5 +1,12 @@
 # SmartCook – AI-Powered Recipe Generator
 
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20App%20Check-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
+[![Gemini AI](https://img.shields.io/badge/Gemini%20AI-gemini--3.5--flash--lite-8E75B2?logo=googlegemini&logoColor=white)](https://firebase.google.com/docs/ai-logic)
+[![Release](https://img.shields.io/badge/Android%20APK-v0.1.0-3DDC84?logo=android&logoColor=white)](https://github.com/TharunUdara/SmartCook/releases/tag/v0.1.0)
+
+> **Try SmartCook on Android:** Download **`SmartCook-v0.1.0.apk`** directly from the [v0.1.0 GitHub Release](https://github.com/TharunUdara/SmartCook/releases/tag/v0.1.0) to install and test the app on your device.
+
 ## 1. Project Overview
 **SmartCook** is a dark-themed, AI-powered Flutter mobile application that helps home cooks discover recipes, generate personalized meals from ingredients they already have, and synchronize favorite recipes in the cloud.
 
@@ -24,11 +31,12 @@ Home cooks frequently face two everyday challenges:
 ---
 
 ## 4. Main Features
-- **Home Discovery**: SmartCook branding, personalized welcome header, live recipe search, food category filtering (`Breakfast`, `Lunch`, `Dinner`, `Desserts`, `Snacks`), featured carousel, and popular recipes list.
+- **Liquid Glass UI & Navigation**: Dark culinary theme with translucent Liquid Glass surfaces, compact floating pill bottom navigation (`Home`, `Generate`, `Saved`), and a branded splash & header experience.
+- **Home Discovery**: SmartCook branding, dynamic personalized welcome header, unified live search across saved and discover recipes, food category filtering (`Breakfast`, `Lunch`, `Dinner`, `Desserts`, `Snacks`), infinite-loop featured carousel, and popular recipes list.
 - **AI Ingredient Input**: Add/remove ingredient chips, quick-add suggested ingredients, empty/duplicate input validation, servings stepper, dietary preference selector, excluded ingredients, and loading/retry states.
-- **Interactive Recipe Results**: Structured recipe view with prep/cook/total time, difficulty badge, dynamic servings adjuster (scales ingredient quantities), checkable ingredients list, and step-by-step cooking instructions with a live progress bar.
-- **Cloud-Synced Saved Recipes**: Real-time Firestore synchronization under `users/{userId}/savedRecipes/{recipeId}`, duplicate prevention, search filtering, remove action, and empty/error states.
-- **Authentication**: Email/password registration & login, guest (anonymous) mode, and profile management.
+- **Interactive Recipe Results & Focus Cooking Mode**: Structured recipe view with prep/cook/total time, difficulty badge, pantry match summary, dynamic servings adjuster (scales ingredient quantities), checkable ingredients list, step-by-step instructions with a live progress bar, and a dedicated **Focus Cooking Mode** featuring built-in step timers.
+- **Cloud-Synced Saved Recipes**: Real-time Firestore synchronization under `users/{userId}/savedRecipes/{recipeId}`, duplicate prevention, filter/sort & search controls, remove action, and empty/error states.
+- **Authentication & Avatars**: Email/password registration & login, guest (anonymous) mode, and customizable pre-made chef profile avatars.
 
 ---
 
@@ -45,9 +53,43 @@ Home cooks frequently face two everyday challenges:
 ---
 
 ## 6. Screenshots
-| Home | Ingredient Input | Recipe Results | Saved Recipes |
-| :---: | :---: | :---: | :---: |
-| ![Home](docs/screenshots/home_screen.png) | ![Ingredient Input](docs/screenshots/ingredient_input_screen.png) | ![Recipe Results](docs/screenshots/recipe_results_screen.png) | ![Saved Recipes](docs/screenshots/saved_recipes_screen.png) |
+<div align="center">
+  <table>
+    <tr>
+      <td align="center">
+        <img src="docs/screenshots/home_screen.png" width="210" alt="Home &amp; Discovery" /><br />
+        <sub><strong>Home &amp; Discovery</strong></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/generate_screen.png" width="210" alt="Pantry &amp; AI Preferences" /><br />
+        <sub><strong>Pantry &amp; AI Preferences</strong></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/recipe_results_screen.png" width="210" alt="AI Recipe Result" /><br />
+        <sub><strong>AI Recipe Result</strong></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/cooking_instructions_screen.png" width="210" alt="Step-by-Step Instructions" /><br />
+        <sub><strong>Step-by-Step Instructions</strong></sub>
+      </td>
+    </tr>
+    <tr>
+      <td align="center">
+        <img src="docs/screenshots/cooking_mode_screen.png" width="210" alt="Focus Cooking Mode &amp; Timer" /><br />
+        <sub><strong>Focus Cooking Mode &amp; Timer</strong></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/saved_recipes_screen.png" width="210" alt="Cloud Saved Library" /><br />
+        <sub><strong>Cloud Saved Library</strong></sub>
+      </td>
+      <td align="center">
+        <img src="docs/screenshots/auth_screen.png" width="210" alt="Authentication / Guest Mode" /><br />
+        <sub><strong>Authentication / Guest Mode</strong></sub>
+      </td>
+      <td></td>
+    </tr>
+  </table>
+</div>
 
 ---
 
@@ -89,7 +131,7 @@ lib/
    ```
    `lib/main.dart` initializes Firebase via `FirebaseService.initialize(options: DefaultFirebaseOptions.currentPlatform)` and guards against duplicate initialization.
 5. **Firebase App Check (Local Android Debug Setup)**:
-   - In debug builds, `FirebaseService` automatically activates `AndroidDebugProvider()`.
+   - `FirebaseService` activates `AndroidDebugProvider()` exclusively in `kDebugMode`.
    - Run the app on an Android emulator/device and check `flutter logs` / Android Logcat for:
      ```text
      DebugAppCheckProvider: Enter this debug secret into the allow list in the Firebase Console for your project: <UUID>
@@ -113,7 +155,7 @@ Android release builds enable R8 and resource shrinking. The current release sig
 
 ## 10. Installation Instructions
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/TharunUdara/SmartCook.git
 cd SmartCook
 flutter pub get
 ```
@@ -150,6 +192,5 @@ Tests cover:
 
 ## 14. Future Improvements
 - Nutritional macro breakdown (calories, protein, carbs, fats) per serving.
-- Built-in step timers on the Recipe Results cooking mode.
 - Pantry inventory persistence across sessions.
 - Meal planning calendar & grocery list export.
