@@ -141,19 +141,20 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
         );
       case SaveToggleOutcome.failed:
         final err = ref.read(savedRecipeActionsProvider).error;
-        final message = err is AppException
-            ? err.message
-            : (err?.toString() ?? 'Could not save recipe.');
-        messenger.showSnackBar(
-          SnackBar(content: Text(message)),
+        final message = userFacingErrorMessage(
+          err,
+          fallback: 'Could not save recipe. Please try again.',
         );
+        messenger.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
   Future<void> _shareRecipe(Recipe recipe, int servings) async {
     final ingredientsText = recipe.ingredients
-        .map((i) =>
-            '• ${i.formattedQuantity(baseServings: recipe.servings, targetServings: servings)} ${i.name}')
+        .map(
+          (i) =>
+              '• ${i.formattedQuantity(baseServings: recipe.servings, targetServings: servings)} ${i.name}',
+        )
         .join('\n');
     final summary =
         '${recipe.name} (${recipe.totalTimeMinutes} min • $servings servings)\n\n'
@@ -211,10 +212,8 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
   Future<void> _launchCookingMode(Recipe recipe, int initialStep) async {
     final returnedStep = await Navigator.of(context).push<int>(
       MaterialPageRoute(
-        builder: (_) => CookingModeScreen(
-          recipe: recipe,
-          initialStep: initialStep,
-        ),
+        builder: (_) =>
+            CookingModeScreen(recipe: recipe, initialStep: initialStep),
       ),
     );
     if (!mounted || returnedStep == null) return;
@@ -238,7 +237,8 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
     }
 
     final servings = _targetServings ?? recipe.servings;
-    final savedRecipes = ref.watch(savedRecipesStreamProvider).value ?? const [];
+    final savedRecipes =
+        ref.watch(savedRecipesStreamProvider).value ?? const [];
     final isSaved = savedRecipes.any(
       (r) =>
           r.id == recipe.id ||
@@ -267,11 +267,14 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
     }).toList();
 
     final neededCount = recipe.ingredients.length - inPantryCount;
-    final allChecked = recipe.ingredients.isNotEmpty &&
+    final allChecked =
+        recipe.ingredients.isNotEmpty &&
         _checkedIngredients.length == recipe.ingredients.length;
 
     final totalSteps = recipe.instructions.length;
-    final safeStep = totalSteps == 0 ? 0 : _currentStep.clamp(0, totalSteps - 1);
+    final safeStep = totalSteps == 0
+        ? 0
+        : _currentStep.clamp(0, totalSteps - 1);
     final progress = totalSteps == 0 ? 0.0 : (safeStep + 1) / totalSteps;
 
     return ScaffoldMessenger(
@@ -349,10 +352,14 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.background.withValues(alpha: 0.8),
+                                color: AppColors.background.withValues(
+                                  alpha: 0.8,
+                                ),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: AppColors.primary.withValues(alpha: 0.5),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.5,
+                                  ),
                                 ),
                               ),
                               child: Row(
@@ -384,7 +391,9 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.background.withValues(alpha: 0.8),
+                              color: AppColors.background.withValues(
+                                alpha: 0.8,
+                              ),
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(color: AppColors.border),
                             ),
@@ -505,8 +514,9 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                               children: [
                                 Text(
                                   'Servings',
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
                                 ),
                                 Text(
                                   'Quantities recalculate in real-time',
@@ -518,8 +528,8 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                           IconButton.outlined(
                             onPressed: servings > 1
                                 ? () => setState(
-                                      () => _targetServings = servings - 1,
-                                    )
+                                    () => _targetServings = servings - 1,
+                                  )
                                 : null,
                             icon: const Icon(Icons.remove_rounded, size: 18),
                           ),
@@ -533,8 +543,8 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                           IconButton.outlined(
                             onPressed: servings < 12
                                 ? () => setState(
-                                      () => _targetServings = servings + 1,
-                                    )
+                                    () => _targetServings = servings + 1,
+                                  )
                                 : null,
                             icon: const Icon(Icons.add_rounded, size: 18),
                           ),
@@ -597,10 +607,8 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: recipe.ingredients.length,
-                        separatorBuilder: (_, _) => const Divider(
-                          height: 1,
-                          color: AppColors.border,
-                        ),
+                        separatorBuilder: (_, _) =>
+                            const Divider(height: 1, color: AppColors.border),
                         itemBuilder: (context, index) {
                           final ingredient = recipe.ingredients[index];
                           final checked = _checkedIngredients.contains(index);
@@ -647,10 +655,12 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: isInPantry
-                                        ? AppColors.success
-                                            .withValues(alpha: 0.14)
-                                        : AppColors.primary
-                                            .withValues(alpha: 0.14),
+                                        ? AppColors.success.withValues(
+                                            alpha: 0.14,
+                                          )
+                                        : AppColors.primary.withValues(
+                                            alpha: 0.14,
+                                          ),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
@@ -710,7 +720,7 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                         final detectedMins = extractStepMinutes(stepText);
                         final isTimerActiveForStep =
                             _timerStepIndex == index &&
-                                (_timerRunning || _timerSecondsLeft > 0);
+                            (_timerRunning || _timerSecondsLeft > 0);
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 10),
@@ -742,8 +752,8 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                                         backgroundColor: isCompleted
                                             ? AppColors.success
                                             : isCurrent
-                                                ? AppColors.primary
-                                                : AppColors.surfaceVariant,
+                                            ? AppColors.primary
+                                            : AppColors.surfaceVariant,
                                         child: isCompleted
                                             ? const Icon(
                                                 Icons.check_rounded,
@@ -767,8 +777,8 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                                           isCompleted
                                               ? 'STEP ${index + 1} • COMPLETED'
                                               : isCurrent
-                                                  ? 'STEP ${index + 1} • CURRENT'
-                                                  : 'STEP ${index + 1} • UPCOMING',
+                                              ? 'STEP ${index + 1} • CURRENT'
+                                              : 'STEP ${index + 1} • UPCOMING',
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
@@ -776,8 +786,8 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                                             color: isCompleted
                                                 ? AppColors.success
                                                 : isCurrent
-                                                    ? AppColors.primary
-                                                    : AppColors.textSecondary,
+                                                ? AppColors.primary
+                                                : AppColors.textSecondary,
                                           ),
                                         ),
                                       ),
@@ -799,9 +809,7 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                                     overflow: isCurrent
                                         ? null
                                         : TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge
+                                    style: Theme.of(context).textTheme.bodyLarge
                                         ?.copyWith(
                                           color: isCurrent
                                               ? AppColors.textPrimary
@@ -859,8 +867,9 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: safeStep > 0
-                                  ? () =>
-                                      setState(() => _currentStep = safeStep - 1)
+                                  ? () => setState(
+                                      () => _currentStep = safeStep - 1,
+                                    )
                                   : null,
                               style: OutlinedButton.styleFrom(
                                 shape: RoundedRectangleBorder(
@@ -875,8 +884,9 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                           Expanded(
                             child: ElevatedButton.icon(
                               onPressed: safeStep < totalSteps - 1
-                                  ? () =>
-                                      setState(() => _currentStep = safeStep + 1)
+                                  ? () => setState(
+                                      () => _currentStep = safeStep + 1,
+                                    )
                                   : () => context.go('/home'),
                               icon: Icon(
                                 safeStep < totalSteps - 1
@@ -910,8 +920,9 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color:
-                                    AppColors.primary.withValues(alpha: 0.16),
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.16,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -927,14 +938,16 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                                 children: [
                                   Text(
                                     'Cooking Mode',
-                                    style:
-                                        Theme.of(context).textTheme.titleMedium,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     'Large high-contrast view & step timers',
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
                                   ),
                                 ],
                               ),
@@ -945,8 +958,9 @@ class _RecipeResultsScreenState extends ConsumerState<RecipeResultsScreen> {
                                   _launchCookingMode(recipe, safeStep),
                               style: ElevatedButton.styleFrom(
                                 minimumSize: const Size(0, 42),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
                               ),
                               child: const Text('Launch'),
                             ),
@@ -1006,9 +1020,8 @@ class _StatTile extends StatelessWidget {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
         ),

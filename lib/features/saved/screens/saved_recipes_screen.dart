@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../models/recipe.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/error_state_view.dart';
@@ -41,7 +42,9 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
     return savedRecipes.where((recipe) {
       return recipe.ingredients.any((ing) {
         final ingLower = ing.name.toLowerCase();
-        return pantryLower.any((p) => ingLower.contains(p) || p.contains(ingLower));
+        return pantryLower.any(
+          (p) => ingLower.contains(p) || p.contains(ingLower),
+        );
       });
     }).toList();
   }
@@ -88,8 +91,7 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                   child: EmptyStateView(
                     icon: Icons.lock_outline_rounded,
                     title: 'Sign in to sync recipes',
-                    subtitle:
-                        'Create an account or continue as a guest to save recipes across sessions.',
+                    subtitle: 'Create an account or continue as a guest to save recipes across sessions.',
                     actionLabel: 'Sign In',
                     onAction: () => context.push('/auth'),
                   ),
@@ -110,8 +112,9 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                             children: [
                               Text(
                                 'Saved Recipes',
-                                style:
-                                    Theme.of(context).textTheme.headlineMedium,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium,
                               ),
                               const SizedBox(width: 8),
                               Container(
@@ -120,8 +123,9 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color:
-                                      AppColors.primary.withValues(alpha: 0.16),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.16,
+                                  ),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
@@ -207,11 +211,11 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                     child: GridView.builder(
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.78,
-                      ),
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 0.78,
+                          ),
                       itemCount: 4,
                       itemBuilder: (_, _) => const RecipeCardSkeleton(
                         height: 200,
@@ -220,12 +224,17 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                     ),
                   ),
                   error: (error, _) => ErrorStateView(
-                    message: error.toString(),
+                    message: userFacingErrorMessage(
+                      error,
+                      fallback:
+                          'Could not load saved recipes. Please try again.',
+                    ),
                     onRetry: () => ref.invalidate(savedRecipesStreamProvider),
                   ),
                   data: (recipes) {
                     if (recipes.isEmpty) {
-                      final hasFilters = searchQuery.isNotEmpty ||
+                      final hasFilters =
+                          searchQuery.isNotEmpty ||
                           activeFilter != SavedRecipeFilter.all;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 100),
@@ -237,8 +246,9 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                           subtitle: hasFilters
                               ? 'Try clearing your search or filter.'
                               : 'Generate a recipe with AI or bookmark a featured dish.',
-                          actionLabel:
-                              hasFilters ? 'Reset Filters' : 'Generate Recipe',
+                          actionLabel: hasFilters
+                              ? 'Reset Filters'
+                              : 'Generate Recipe',
                           onAction: hasFilters
                               ? () {
                                   _searchController.clear();
@@ -259,8 +269,8 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                         final crossAxisCount = constraints.maxWidth >= 900
                             ? 4
                             : constraints.maxWidth >= 600
-                                ? 3
-                                : 2;
+                            ? 3
+                            : 2;
                         return CustomScrollView(
                           slivers: [
                             SliverPadding(
@@ -268,11 +278,11 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                               sliver: SliverGrid.builder(
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: 0.76,
-                                ),
+                                      crossAxisCount: crossAxisCount,
+                                      crossAxisSpacing: 12,
+                                      mainAxisSpacing: 12,
+                                      childAspectRatio: 0.76,
+                                    ),
                                 itemCount: recipes.length,
                                 itemBuilder: (context, index) {
                                   final recipe = recipes[index];
@@ -286,12 +296,14 @@ class _SavedRecipesScreenState extends ConsumerState<SavedRecipesScreen> {
                                     },
                                     onRemove: () async {
                                       final ok = await ref
-                                          .read(savedRecipeActionsProvider
-                                              .notifier)
+                                          .read(
+                                            savedRecipeActionsProvider.notifier,
+                                          )
                                           .removeRecipe(recipe.id);
                                       if (!context.mounted) return;
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
                                         SnackBar(
                                           content: Text(
                                             ok
@@ -371,10 +383,7 @@ class _CloudSyncBadge extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary,
-          ),
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -382,10 +391,7 @@ class _CloudSyncBadge extends StatelessWidget {
 }
 
 class _PantryMatchCard extends StatelessWidget {
-  const _PantryMatchCard({
-    required this.matchCount,
-    required this.onCookNow,
-  });
+  const _PantryMatchCard({required this.matchCount, required this.onCookNow});
 
   final int matchCount;
   final VoidCallback onCookNow;
@@ -397,9 +403,7 @@ class _PantryMatchCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [

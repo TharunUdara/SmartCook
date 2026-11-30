@@ -1,16 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../core/errors/app_exception.dart';
 import '../models/user_profile.dart';
 import 'firebase_service.dart';
 
 /// Handles Firebase Authentication and user profile persistence.
 class AuthService {
-  AuthService({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-  })  : _authOverride = auth,
-        _firestoreOverride = firestore;
+  AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _authOverride = auth,
+      _firestoreOverride = firestore;
 
   final FirebaseAuth? _authOverride;
   final FirebaseFirestore? _firestoreOverride;
@@ -47,8 +46,8 @@ class AuthService {
       );
     } on FirebaseAuthException catch (e) {
       throw AuthFailureException(_mapAuthError(e.code), code: e.code);
-    } catch (e) {
-      throw AuthFailureException('Sign in failed: $e');
+    } catch (_) {
+      throw const AuthFailureException('Sign in failed. Please try again.');
     }
   }
 
@@ -80,8 +79,10 @@ class AuthService {
       return credential;
     } on FirebaseAuthException catch (e) {
       throw AuthFailureException(_mapAuthError(e.code), code: e.code);
-    } catch (e) {
-      throw AuthFailureException('Registration failed: $e');
+    } catch (_) {
+      throw const AuthFailureException(
+        'Registration failed. Please try again.',
+      );
     }
   }
 
@@ -104,8 +105,10 @@ class AuthService {
       return credential;
     } on FirebaseAuthException catch (e) {
       throw AuthFailureException(_mapAuthError(e.code), code: e.code);
-    } catch (e) {
-      throw AuthFailureException('Guest sign-in failed: $e');
+    } catch (_) {
+      throw const AuthFailureException(
+        'Guest sign-in failed. Please try again.',
+      );
     }
   }
 
@@ -155,7 +158,7 @@ class AuthService {
       case 'too-many-requests':
         return 'Too many attempts. Please wait a moment and try again.';
       default:
-        return 'Authentication failed ($code). Please try again.';
+        return 'Authentication failed. Please try again.';
     }
   }
 }

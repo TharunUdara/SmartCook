@@ -38,7 +38,7 @@ Home cooks frequently face two everyday challenges:
 | **Frontend** | Flutter, Dart, Material Design 3, Google Fonts (`Plus Jakarta Sans`) |
 | **State Management** | Riverpod (`flutter_riverpod`) |
 | **Navigation** | GoRouter (`go_router`) |
-| **AI Integration** | Firebase AI Logic (`firebase_ai`) with `gemini-3.8-flash` & JSON Schema |
+| **AI Integration** | Firebase AI Logic (`firebase_ai`) with `gemini-3.5-flash-lite` & JSON Schema |
 | **Backend & Auth** | Firebase Core, Firebase Authentication, Cloud Firestore, Firebase App Check |
 | **Testing** | `flutter_test` (unit, JSON parsing, validation, and widget tests) |
 
@@ -105,7 +105,9 @@ See [`lib/firebase_options.dart.example`](lib/firebase_options.dart.example) and
 SmartCook uses **Firebase AI Logic (`firebase_ai`)** instead of embedding raw API keys in client code:
 1. In the Firebase Console, navigate to **Build → AI Logic** and enable the Gemini Developer API.
 2. Ensure **Firebase App Check** is configured to protect AI endpoints from unauthorized traffic.
-3. [`GeminiService`](lib/services/gemini_service.dart) requests structured JSON output using `GenerationConfig(responseMimeType: 'application/json', responseSchema: ...)` with `gemini-3.8-flash` and parses responses into [`Recipe`](lib/models/recipe.dart).
+3. [`GeminiService`](lib/services/gemini_service.dart) requests structured JSON output using `GenerationConfig(responseMimeType: 'application/json', responseSchema: ...)` with `gemini-3.5-flash-lite` and parses responses into [`Recipe`](lib/models/recipe.dart).
+
+Android release builds enable R8 and resource shrinking. The current release signing config uses the debug key for local testing only; configure a private release keystore before distributing a build, and never commit signing credentials.
 
 ---
 

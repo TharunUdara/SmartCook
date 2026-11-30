@@ -67,6 +67,7 @@ service-account*.json
 
 # Android Gradle caches & local machine paths
 **/.gradle/
+**/.kotlin/
 **/local.properties
 android/app/build/
 build/

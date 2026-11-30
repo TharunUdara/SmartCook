@@ -1,10 +1,6 @@
 /// Base exception class for domain and service errors in SmartCook.
 class AppException implements Exception {
-  const AppException(
-    this.message, {
-    this.code,
-    this.isRetryable = true,
-  });
+  const AppException(this.message, {this.code, this.isRetryable = true});
 
   final String message;
   final String? code;
@@ -30,10 +26,8 @@ class AiGenerationException extends AppException {
 }
 
 class AuthFailureException extends AppException {
-  const AuthFailureException(
-    super.message, {
-    super.code = 'auth-error',
-  }) : super(isRetryable: false);
+  const AuthFailureException(super.message, {super.code = 'auth-error'})
+    : super(isRetryable: false);
 }
 
 class StorageException extends AppException {
@@ -42,4 +36,8 @@ class StorageException extends AppException {
     super.code = 'storage-error',
     super.isRetryable = true,
   });
+}
+
+String userFacingErrorMessage(Object? error, {required String fallback}) {
+  return error is AppException ? error.message : fallback;
 }

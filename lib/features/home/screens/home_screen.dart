@@ -46,14 +46,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void initState() {
     super.initState();
-    // Build the PageController with an initial virtual midpoint page so that
-    // the carousel can loop infinitely in both directions.
+    // Keep the carousel in the middle copy so it can loop in either direction.
     final featuredCount = ref.read(featuredRecipesProvider).length;
-    final initialVirtualPage =
-        featuredCount > 0 ? featuredCount * _carouselLoopMultiplier : 0;
     _carouselController = PageController(
       viewportFraction: 0.84,
-      initialPage: initialVirtualPage,
+      initialPage: featuredCount,
     );
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -103,8 +100,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (featuredCount <= 1 || !_carouselController.hasClients) return;
 
       // Advance by one virtual page — the modulo mapping handles the loop.
-      final nextVirtualPage =
-          (_carouselController.page?.round() ?? 0) + 1;
+      final nextVirtualPage = (_carouselController.page?.round() ?? 0) + 1;
       _carouselController.animateToPage(
         nextVirtualPage,
         duration: const Duration(milliseconds: 420),
@@ -118,9 +114,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     setState(() => _currentCarouselPage = 0);
     if (_carouselController.hasClients) {
       final featuredCount = ref.read(featuredRecipesProvider).length;
-      final midpoint =
-          featuredCount > 0 ? featuredCount * _carouselLoopMultiplier : 0;
-      _carouselController.jumpToPage(midpoint);
+      _carouselController.jumpToPage(featuredCount);
     }
     _startCarouselTimer();
   }
@@ -201,12 +195,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         );
       case SaveToggleOutcome.failed:
         final err = ref.read(savedRecipeActionsProvider).error;
-        final message = err is AppException
-            ? err.message
-            : (err?.toString() ?? 'Could not update saved recipe.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
+        final message = userFacingErrorMessage(
+          err,
+          fallback: 'Could not update saved recipe. Please try again.',
         );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -218,7 +212,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final featuredRecipes = ref.watch(featuredRecipesProvider);
     final popularRecipes = ref.watch(filteredRecipesProvider);
     final savedSearchAsync = ref.watch(savedHomeSearchResultsProvider);
-    final savedRecipes = ref.watch(savedRecipesStreamProvider).value ?? const [];
+    final savedRecipes =
+        ref.watch(savedRecipesStreamProvider).value ?? const [];
     final savedIds = savedRecipes.map((r) => r.id).toSet();
     final savedNames = savedRecipes.map((r) => r.name.toLowerCase()).toSet();
     final currentUser = ref.watch(authStateProvider).value;
@@ -276,32 +271,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                     ],
                     // Dynamic greeting heading + AI Chef pill side by side.
-                    Builder(builder: (context) {
-                      final firstName = currentUser?.displayName
-                          ?.split(' ')
-                          .firstWhere((s) => s.isNotEmpty,
-                              orElse: () => '');
-                      final greeting = (firstName != null &&
-                              firstName.isNotEmpty)
-                          ? '$firstName, what are we cooking today?'
-                          : 'What are we cooking today?';
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              greeting,
-                              style:
-                                  Theme.of(context).textTheme.headlineLarge,
+                    Builder(
+                      builder: (context) {
+                        final firstName = currentUser?.displayName
+                            ?.split(' ')
+                            .firstWhere((s) => s.isNotEmpty, orElse: () => '');
+                        final greeting =
+                            (firstName != null && firstName.isNotEmpty)
+                            ? '$firstName, what are we cooking today?'
+                            : 'What are we cooking today?';
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                greeting,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineLarge,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          _HeaderAiChefButton(
-                            onTap: () => context.go('/generate'),
-                          ),
-                        ],
-                      );
-                    }),
+                            const SizedBox(width: 10),
+                            _HeaderAiChefButton(
+                              onTap: () => context.go('/generate'),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       'Explore AI-tailored recipes for your ingredients.',
@@ -409,16 +406,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             child: PageView.builder(
                               controller: _carouselController,
                               padEnds: true,
-                              // Huge virtual item count for seamless infinite
-                              // looping; actual index derived via modulo.
-                              itemCount: featuredRecipes.length *
-                                  (_carouselLoopMultiplier * 2),
+                              itemCount: featuredRecipes.length * 3,
                               onPageChanged: (virtualIndex) {
                                 if (!mounted) return;
-                                final realIndex =
-                                    virtualIndex % featuredRecipes.length;
+                                final featuredCount = featuredRecipes.length;
+                                final realIndex = virtualIndex % featuredCount;
                                 setState(
-                                    () => _currentCarouselPage = realIndex);
+                                  () => _currentCarouselPage = realIndex,
+                                );
+                                if (virtualIndex < featuredCount ||
+                                    virtualIndex >= featuredCount * 2) {
+                                  WidgetsBinding.instance.addPostFrameCallback((
+                                    _,
+                                  ) {
+                                    if (!mounted ||
+                                        !_carouselController.hasClients ||
+                                        _carouselController.page?.round() !=
+                                            virtualIndex) {
+                                      return;
+                                    }
+                                    _carouselController.jumpToPage(
+                                      featuredCount + realIndex,
+                                    );
+                                  });
+                                }
                               },
                               itemBuilder: (context, virtualIndex) {
                                 final realIndex =
@@ -426,11 +437,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 final recipe = featuredRecipes[realIndex];
                                 final isSaved =
                                     savedIds.contains(recipe.id) ||
-                                        savedNames.contains(
-                                            recipe.name.toLowerCase());
+                                    savedNames.contains(
+                                      recipe.name.toLowerCase(),
+                                    );
                                 return Padding(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 6),
+                                    horizontal: 6,
+                                  ),
                                   child: FeaturedRecipeCard(
                                     width: double.infinity,
                                     recipe: recipe,
@@ -449,8 +462,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         const SizedBox(height: 12),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children:
-                              List.generate(featuredRecipes.length, (index) {
+                          children: List.generate(featuredRecipes.length, (
+                            index,
+                          ) {
                             final isActive = index == safeCarouselIndex;
                             return GestureDetector(
                               behavior: HitTestBehavior.opaque,
@@ -468,8 +482,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   decoration: BoxDecoration(
                                     color: isActive
                                         ? AppColors.primary
-                                        : AppColors.textMuted
-                                            .withValues(alpha: 0.45),
+                                        : AppColors.textMuted.withValues(
+                                            alpha: 0.45,
+                                          ),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                 ),
@@ -547,8 +562,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     child: EmptyStateView(
                       icon: Icons.search_off_rounded,
                       title: 'No matching recipes',
-                      subtitle:
-                          'Try a different category or generate a custom recipe with AI.',
+                      subtitle: 'Try a different category or generate a custom recipe with AI.',
                       actionLabel: 'Generate with AI',
                       onAction: () => context.go('/generate'),
                     ),
@@ -562,7 +576,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final recipe = popularRecipes[index];
-                      final isSaved = savedIds.contains(recipe.id) ||
+                      final isSaved =
+                          savedIds.contains(recipe.id) ||
                           savedNames.contains(recipe.name.toLowerCase());
                       return CompactRecipeCard(
                         recipe: recipe,
@@ -591,8 +606,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final savedResults = savedSearchAsync.value ?? const <Recipe>[];
     final hasAnyResults =
         (currentUserSignedIn && savedResults.isNotEmpty) ||
-            discoverRecipes.isNotEmpty;
-    final showCombinedEmptyState = !hasAnyResults &&
+        discoverRecipes.isNotEmpty;
+    final showCombinedEmptyState =
+        !hasAnyResults &&
         (!currentUserSignedIn ||
             (!savedSearchAsync.isLoading && !savedSearchAsync.hasError));
 
@@ -673,8 +689,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Text(
-                    'Could not load saved recipes: $err',
-                    style: const TextStyle(color: AppColors.error, fontSize: 13),
+                    userFacingErrorMessage(
+                      err,
+                      fallback: 'Could not load saved recipes. Please try again.',
+                    ),
+                    style: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ),
@@ -763,7 +785,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final recipe = discoverRecipes[index];
-              final isSaved = savedIds.contains(recipe.id) ||
+              final isSaved =
+                  savedIds.contains(recipe.id) ||
                   savedNames.contains(recipe.name.toLowerCase());
               return CompactRecipeCard(
                 recipe: recipe,

@@ -58,8 +58,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Future<void> _signInAsGuest() async {
-    final success =
-        await ref.read(authControllerProvider.notifier).signInAnonymously();
+    final success = await ref
+        .read(authControllerProvider.notifier)
+        .signInAnonymously();
     if (!mounted) return;
     if (success) {
       context.pop();
@@ -72,9 +73,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       initialAvatarId: currentAvatarId,
     );
     if (!mounted || updated != true) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile avatar updated.')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Profile avatar updated.')));
   }
 
   @override
@@ -87,8 +87,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     String? errorMessage;
     if (authAction.hasError) {
-      final err = authAction.error;
-      errorMessage = err is AppException ? err.message : err.toString();
+      errorMessage = userFacingErrorMessage(
+        authAction.error,
+        fallback: 'Authentication failed. Please try again.',
+      );
     }
 
     return Scaffold(
@@ -102,9 +104,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             onPressed: () => context.pop(),
           ),
         ),
-        title: Text(user != null
-            ? 'Chef Profile'
-            : (_isRegister ? 'Create Account' : 'Sign In')),
+        title: Text(
+          user != null
+              ? 'Chef Profile'
+              : (_isRegister ? 'Create Account' : 'Sign In'),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -131,8 +135,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               user.isAnonymous
                                   ? 'Guest Chef'
                                   : (profileAsync.value?.displayName ??
-                                      user.displayName ??
-                                      'SmartCook Chef'),
+                                        user.displayName ??
+                                        'SmartCook Chef'),
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                             if (!user.isAnonymous && user.email != null) ...[
@@ -211,7 +215,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           child: Text(
                             FirebaseService.initializationError ??
                                 'Firebase is not configured yet.',
-                            style: const TextStyle(color: AppColors.textPrimary),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
                       ],
@@ -224,9 +230,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       ),
                       const SizedBox(height: 18),
                       Text(
-                        _isRegister
-                            ? 'Join SmartCook'
-                            : 'Welcome back, Chef',
+                        _isRegister ? 'Join SmartCook' : 'Welcome back, Chef',
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                       const SizedBox(height: 6),

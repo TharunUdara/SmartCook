@@ -41,15 +41,12 @@ class GeminiService {
         'totalTime': Schema.integer(
           description: 'Total time in minutes (preparationTime + cookingTime).',
         ),
-        'difficulty': Schema.string(
-          description: 'One of: Easy, Medium, Hard.',
-        ),
-        'servings': Schema.integer(
-          description: 'Number of servings.',
-        ),
+        'difficulty': Schema.string(description: 'One of: Easy, Medium, Hard.'),
+        'servings': Schema.integer(description: 'Number of servings.'),
         'dietaryLabels': Schema.array(
           items: Schema.string(),
-          description: 'Applicable dietary tags such as Vegetarian, Gluten-Free.',
+          description:
+              'Applicable dietary tags such as Vegetarian, Gluten-Free.',
         ),
         'ingredients': Schema.array(
           items: Schema.object(
@@ -58,8 +55,7 @@ class GeminiService {
               'quantity': Schema.string(),
               'unit': Schema.string(),
               'isAdditional': Schema.boolean(
-                description:
-                    'True if this ingredient was not in the user provided list.',
+                description: 'True if this ingredient was not in the user provided list.',
               ),
             },
           ),
@@ -127,12 +123,7 @@ class GeminiService {
 
       return parseRecipeResponse(rawText);
     } on TimeoutException catch (e) {
-      _logFailure(
-        exceptionType: e.runtimeType.toString(),
-        category: 'Timeout',
-        originalMessage:
-            'Timed out after ${AppConstants.aiRequestTimeout.inSeconds}s for model ${AppConstants.geminiModelName}',
-      );
+      _logFailure(exceptionType: e.runtimeType.toString(), category: 'Timeout');
       throw const AiGenerationException(
         'Recipe generation timed out after 60 seconds. Please check your internet connection and try again.',
         code: 'timeout',
@@ -141,7 +132,6 @@ class GeminiService {
       _logFailure(
         exceptionType: e.runtimeType.toString(),
         category: 'Network error',
-        originalMessage: e.osError?.message ?? e.message,
       );
       throw const NetworkException();
     } on FirebaseAIException catch (e) {
@@ -156,7 +146,6 @@ class GeminiService {
         exceptionType: e.runtimeType.toString(),
         statusCode: statusCode,
         category: category,
-        originalMessage: '(${e.code}) ${e.message ?? ''}',
       );
       if (e.code == 'permission-denied' ||
           e.code == 'unauthenticated' ||
@@ -167,7 +156,7 @@ class GeminiService {
         );
       }
       throw AiGenerationException(
-        'Firebase error (${e.code}): ${e.message ?? 'Please try again.'}',
+        'Firebase AI request failed. Please check your connection and try again.',
         code: e.code,
       );
     } on AppException {
@@ -183,7 +172,6 @@ class GeminiService {
         exceptionType: e.runtimeType.toString(),
         statusCode: statusCode,
         category: category,
-        originalMessage: message,
       );
       if (category == 'Network error') {
         throw const NetworkException();
@@ -209,7 +197,6 @@ class GeminiService {
       exceptionType: e.runtimeType.toString(),
       statusCode: statusCode,
       category: category,
-      originalMessage: e.message,
     );
 
     if (e is InvalidApiKey) {
@@ -238,15 +225,18 @@ class GeminiService {
 
     final lower = e.message.toLowerCase();
 
-    if (e is QuotaExceeded || statusCode == 429 || lower.contains('resource_exhausted')) {
-      final isZeroQuotaOrBilling = lower.contains('limit: 0') ||
+    if (e is QuotaExceeded ||
+        statusCode == 429 ||
+        lower.contains('resource_exhausted')) {
+      final isZeroQuotaOrBilling =
+          lower.contains('limit: 0') ||
           lower.contains('free_tier') ||
           lower.contains('billing') ||
           lower.contains('plan');
 
       if (isZeroQuotaOrBilling) {
         return const AiGenerationException(
-          'Gemini quota is 0 or billing/tier access is required for gemini-3.8-flash. Check Firebase Console -> AI Logic / Google Cloud quotas.',
+          'Gemini quota is 0 or billing/tier access is required for ${AppConstants.geminiModelName}. Check Firebase Console -> AI Logic / Google Cloud quotas.',
           code: 'quota-zero-or-billing',
           isRetryable: false,
         );
@@ -276,7 +266,7 @@ class GeminiService {
         lower.contains('not supported') ||
         lower.contains('model')) {
       return AiGenerationException(
-        'Invalid model or request configuration: ${e.message}',
+        'The AI service could not process this recipe request. Please try again.',
         code: 'invalid-request',
         isRetryable: false,
       );
@@ -289,14 +279,15 @@ class GeminiService {
       );
     }
 
-    return AiGenerationException(
-      'AI service error: ${e.message}',
+    return const AiGenerationException(
+      'The AI service is temporarily unavailable. Please try again.',
       code: 'firebase-ai-error',
     );
   }
 
   int? _extractHttpStatusCode(String text) {
-    final match = RegExp(r'\b(400|401|403|404|429|500|502|503|504)\b').firstMatch(text);
+    final match = RegExp(r'\b(400|401|403|404|429|500|502|503|504)\b')
+        .firstMatch(text);
     if (match == null) return null;
     return int.tryParse(match.group(1)!);
   }
@@ -339,23 +330,13 @@ class GeminiService {
     required String exceptionType,
     int? statusCode,
     required String category,
-    required String originalMessage,
   }) {
-    final sanitized = _sanitizeLogMessage(originalMessage);
     debugPrint(
       '[GeminiService] Recipe generation failed | '
       'type=$exceptionType | '
       'httpStatus=${statusCode ?? 'unavailable'} | '
-      'category=$category | '
-      'message=$sanitized',
+      'category=$category',
     );
-  }
-
-  String _sanitizeLogMessage(String raw) {
-    // Redact anything resembling an API key or bearer/App Check token.
-    return raw
-        .replaceAll(RegExp(r'AIza[0-9A-Za-z_-]{20,}'), '[REDACTED_KEY]')
-        .replaceAll(RegExp(r'Bearer\s+[A-Za-z0-9\-._~+/]+=*'), 'Bearer [REDACTED]');
   }
 
   /// Parses raw JSON text from Gemini into a validated [Recipe].
@@ -420,7 +401,9 @@ class GeminiService {
       ..writeln(
         '- Prioritize the provided ingredients and mark any extra pantry items with "isAdditional": true.',
       )
-      ..writeln('- Use practical household measurements (cups, tbsp, g, pieces).')
+      ..writeln(
+        '- Use practical household measurements (cups, tbsp, g, pieces).',
+      )
       ..writeln('- Provide realistic prep and cooking times in minutes.')
       ..writeln('- Provide clear, numbered-free step-by-step instructions.')
       ..writeln('- Return ONLY valid JSON matching the requested schema.');

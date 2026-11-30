@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../core/constants/avatar_constants.dart';
 import '../core/errors/app_exception.dart';
 import '../models/recipe.dart';
@@ -10,7 +11,7 @@ enum SaveRecipeOutcome { saved, alreadySaved }
 /// Manages user-scoped saved recipes in Cloud Firestore under `users/{userId}/savedRecipes/{recipeId}`.
 class FirestoreService {
   FirestoreService({FirebaseFirestore? firestore})
-      : _firestoreOverride = firestore;
+    : _firestoreOverride = firestore;
 
   final FirebaseFirestore? _firestoreOverride;
 
@@ -71,13 +72,15 @@ class FirestoreService {
       return SaveRecipeOutcome.saved;
     } on FirebaseException catch (e) {
       throw StorageException(
-        'Failed to save recipe: ${e.message ?? e.code}',
+        'Could not save this recipe. Please try again.',
         code: e.code,
       );
     } on AppException {
       rethrow;
-    } catch (e) {
-      throw StorageException('Failed to save recipe: $e');
+    } catch (_) {
+      throw const StorageException(
+        'Could not save this recipe. Please try again.',
+      );
     }
   }
 
@@ -117,19 +120,19 @@ class FirestoreService {
       );
     }
     try {
-      await _userDocRef(userId).set(
-        {'avatarId': avatarId},
-        SetOptions(merge: true),
-      );
+      await _userDocRef(userId)
+          .set({'avatarId': avatarId}, SetOptions(merge: true));
     } on FirebaseException catch (e) {
       throw StorageException(
-        'Failed to update profile avatar: ${e.message ?? e.code}',
+        'Could not update your profile avatar. Please try again.',
         code: e.code,
       );
     } on AppException {
       rethrow;
-    } catch (e) {
-      throw StorageException('Failed to update profile avatar: $e');
+    } catch (_) {
+      throw const StorageException(
+        'Could not update your profile avatar. Please try again.',
+      );
     }
   }
 
@@ -142,13 +145,15 @@ class FirestoreService {
       await _savedRecipesRef(userId).doc(recipeId).delete();
     } on FirebaseException catch (e) {
       throw StorageException(
-        'Failed to remove recipe: ${e.message ?? e.code}',
+        'Could not remove this recipe. Please try again.',
         code: e.code,
       );
     } on AppException {
       rethrow;
-    } catch (e) {
-      throw StorageException('Failed to remove recipe: $e');
+    } catch (_) {
+      throw const StorageException(
+        'Could not remove this recipe. Please try again.',
+      );
     }
   }
 }
